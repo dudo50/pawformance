@@ -4,6 +4,8 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-29
+
 ### Added
 - 💾 Storage: startup disk capacity used and free (matching Finder, purgeable included), a capacity bar that turns red below 10% free, and live disk read/write activity in the Stats tab, tooltip and right-click menu.
 - "Disk" speed source: the runner follows disk throughput.
@@ -25,5 +27,6 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 - Low Power Mode, Reduce Motion and display-sleep awareness. About 1% CPU at full sprint.
 - Universal binary (Apple silicon + Intel), macOS 13+.
 
-[Unreleased]: https://github.com/dudo50/pawformance/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/dudo50/pawformance/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/dudo50/pawformance/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/dudo50/pawformance/releases/tag/v1.0.0
