@@ -4,6 +4,10 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+### Fixed
+- The ⓘ next to Tricks & quirks stays open while you move the pointer into it, so "Click for a trick" can actually be clicked.
+- README images load from the website with content-hashed URLs, so GitHub never shows outdated GIFs after a release.
+
 ## [1.5.0] - 2026-11-29
 
 ### Added

@@ -253,29 +253,68 @@ struct MetricCard<Extra: View>: View {
 }
 
 /// An ⓘ that shows `content` in a popover while hovered (or when clicked).
+///
+/// The popover stays open while the pointer is over the ⓘ *or* over the popover itself, with a
+/// short grace period for crossing the gap, so links and buttons inside it can be clicked.
 struct InfoHover<Content: View>: View {
     let label: String
     @ViewBuilder var content: () -> Content
-    @State private var hovering = false
+    @State private var overIcon = false
+    @State private var overCard = false
     @State private var pinned = false
+    @State private var shown = false
+    @State private var pendingClose: DispatchWorkItem?
+
+    private func refresh() {
+        pendingClose?.cancel()
+        if overIcon || overCard || pinned {
+            shown = true
+            return
+        }
+        let close = DispatchWorkItem { if !overIcon && !overCard && !pinned { shown = false } }
+        pendingClose = close
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: close)
+    }
+
+    private func dismiss() {
+        pendingClose?.cancel()
+        pinned = false; overCard = false; shown = false
+    }
 
     var body: some View {
         Image(systemName: "info.circle")
             .font(.system(size: 11, weight: .medium))
-            .foregroundStyle(hovering || pinned ? Color.paw : .secondary)
+            .foregroundStyle(shown ? Color.paw : .secondary)
             .contentShape(Rectangle())
-            .onHover { inside in
-                hovering = inside
-            }
-            .onTapGesture { pinned.toggle() }
-            .popover(isPresented: Binding(get: { hovering || pinned }, set: { if !$0 { hovering = false; pinned = false } }),
-                     arrowEdge: .bottom) {
-                content().padding(14).frame(width: 280, alignment: .leading)
+            .onHover { inside in overIcon = inside; refresh() }
+            .onTapGesture { pinned.toggle(); refresh() }
+            .popover(isPresented: Binding(get: { shown }, set: { if !$0 { dismiss() } }), arrowEdge: .bottom) {
+                content()
+                    .padding(14)
+                    .frame(width: 280, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .onHover { inside in overCard = inside; refresh() }
+                    .environment(\.dismissInfo, DismissInfo(action: dismiss))
             }
             .accessibilityElement()
             .accessibilityLabel(label)
             .accessibilityAddTraits(.isButton)
-            .accessibilityAction { pinned.toggle() }
+            .accessibilityAction { pinned.toggle(); refresh() }
+    }
+}
+
+/// Lets content inside an `InfoHover` close it (after a button does its thing).
+struct DismissInfo {
+    var action: () -> Void = {}
+    func callAsFunction() { action() }
+}
+
+private struct DismissInfoKey: EnvironmentKey { static let defaultValue = DismissInfo() }
+
+extension EnvironmentValues {
+    var dismissInfo: DismissInfo {
+        get { self[DismissInfoKey.self] }
+        set { self[DismissInfoKey.self] = newValue }
     }
 }
 
@@ -283,6 +322,7 @@ struct InfoHover<Content: View>: View {
 struct TricksInfo: View {
     let species: Species
     var onTrick: (Species.Trick?) -> Void
+    @Environment(\.dismissInfo) private var dismissInfo
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -290,7 +330,7 @@ struct TricksInfo: View {
                 .font(.callout).fixedSize(horizontal: false, vertical: true)
             Text("What exactly? That's the surprise. Each animal has its own.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            Button("Can't wait? Click for a trick") { onTrick(nil) }
+            Button("Can't wait? Click for a trick") { dismissInfo(); onTrick(nil) }
                 .buttonStyle(.link).font(.caption)
             Text("Turn this off to stop the surprises. Clicking your pet still works.")
                 .font(.caption).foregroundStyle(.tertiary).fixedSize(horizontal: false, vertical: true)
