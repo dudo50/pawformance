@@ -70,6 +70,31 @@ import Testing
         let lowest = RunnerSprite(species: species).run.map { $0.bounds.minY }.min()!
         #expect(lowest < 0.5, "\(species.id) never lands")
     }
+
+    /// Elbows point back and stifles point forward in every frame of every stride, and a
+    /// planted paw stays where it was put: it only slides back with the ground, never up or down.
+    @Test(arguments: Species.all.filter { $0.plan == .quadruped })
+    func legsBendTheRightWay(species: Species) {
+        let g = species.locomotion
+        for i in 0..<48 {
+            let t = CGFloat(i) / 48
+            let p = RunnerRenderer.runPose(species, t: t)
+            // How far the lower bone turns back (+) from the upper one, as an angle in (−π, π].
+            func bend(_ a: [CGFloat]) -> CGFloat { atan2(sin(a[0] - a[1]), cos(a[0] - a[1])) }
+            for (leg, front) in [(p.frontFar, true), (p.frontNear, true), (p.hindFar, false), (p.hindNear, false)] {
+                let b = bend(leg.joints!)
+                if front {
+                    #expect(b <= 0.01, "\(species.id) elbow bends forward at t=\(t)")
+                } else {
+                    #expect(b >= -0.01, "\(species.id) stifle bends backward at t=\(t)")
+                }
+            }
+            for (cycle, touchdown) in [(g.front, g.touchdown.0), (g.hind, g.touchdown.3)] {
+                let u = (t - touchdown) - floor(t - touchdown)
+                if u < cycle.duty { #expect(Locomotion.foot(cycle, phase: u).y == 0, "\(species.id) planted paw lifts") }
+            }
+        }
+    }
 }
 
 @Suite struct AnimatorTests {

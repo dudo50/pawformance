@@ -4,6 +4,12 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+### Changed
+- 🏃 **Natural movement for every four-legged animal.** Strides are now driven by where the feet go: each paw is planted on the ground and stays there while the body passes over it, then lifts, folds and swings forward to land again. Legs are solved from the feet, so paws no longer slide or float and elbows and hocks always bend the right way.
+- 🐇 **The rabbit hops like a rabbit**: its long hind feet land together under its belly and launch it into a long stretch, the front paws land on straight legs with the hips held high, then the hind legs swing through for the next hop. Its ears sweep back as a clean pair.
+- 🎨 **Cleaner, more professional drawing.** Each animal is one crisp, solid silhouette: no more see-through grey far legs, legs taper smoothly instead of looking lumpy, and the jagged fur, cheetah spots and scratchy face lines that turned to noise at menu bar size are gone.
+- 🐎 The horse has a slim, arched neck and a refined head instead of a donkey's; the cheetah's head is flatter with its ears set back; the outline under every jaw is smooth.
+
 ## [1.6.0] - 2026-11-29
 
 ### Added

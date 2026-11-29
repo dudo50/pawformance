@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://dudo50.github.io/pawformance/assets/icon-512.png?v=3fb886a1" width="128" height="128" alt="Pawformance app icon: a cat sprinting over a CPU meter">
+  <img src="https://dudo50.github.io/pawformance/assets/icon-512.png?v=794f72aa" width="128" height="128" alt="Pawformance app icon: a cat sprinting over a CPU meter">
 </p>
 
 <h1 align="center">Pawformance</h1>
@@ -28,7 +28,7 @@
 </p>
 
 <p align="center">
-  <img src="https://dudo50.github.io/pawformance/assets/hero.gif?v=164f393d" width="860" alt="Pawformance in the macOS menu bar: a cat, dog, cheetah, horse, dinosaur, penguin and bird run faster as the load rises, next to a live load graph, then the cat naps when the Mac is idle">
+  <img src="https://dudo50.github.io/pawformance/assets/hero.gif?v=c4fe9e6d" width="860" alt="Pawformance in the macOS menu bar: a cat, dog, cheetah, horse, dinosaur, penguin and bird run faster as the load rises, next to a live load graph, then the cat naps when the Mac is idle">
 </p>
 
 Pawformance is a **macOS menu bar app that shows your CPU usage as a running animal**. The busier your Mac, the faster your pet runs. When your Mac idles, it curls up for a nap. It's lightweight, private, and written natively in Swift, with twelve original animals drawn entirely from code.
@@ -58,7 +58,7 @@ Pawformance is a **macOS menu bar app that shows your CPU usage as a running ani
 ## 🐾 Meet the pack
 
 <p align="center">
-  <img src="https://dudo50.github.io/pawformance/assets/pack.gif?v=124f2e23" width="860" alt="All twelve Pawformance runners at once: cat, dog, corgi, fox, wolf, bunny, horse, cheetah, hamster, penguin, dinosaur and bird">
+  <img src="https://dudo50.github.io/pawformance/assets/pack.gif?v=c77a327a" width="860" alt="All twelve Pawformance runners at once: cat, dog, corgi, fox, wolf, bunny, horse, cheetah, hamster, penguin, dinosaur and bird">
 </p>
 
 | Runner | Gait | Personality |
@@ -81,8 +81,8 @@ Pawformance is a **macOS menu bar app that shows your CPU usage as a running ani
 ## 📸 Screenshots
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://dudo50.github.io/pawformance/assets/screenshot-dark.png?v=306fd974">
-  <img src="https://dudo50.github.io/pawformance/assets/screenshot-light.png?v=bb94a4b2" alt="Pawformance popover: the Stats tab with CPU, GPU, memory, network, storage, battery health and thermals; the Pack tab to choose an animal; and the Settings tab">
+  <source media="(prefers-color-scheme: dark)" srcset="https://dudo50.github.io/pawformance/assets/screenshot-dark.png?v=f9205ab8">
+  <img src="https://dudo50.github.io/pawformance/assets/screenshot-light.png?v=73cd80e3" alt="Pawformance popover: the Stats tab with CPU, GPU, memory, network, storage, battery health and thermals; the Pack tab to choose an animal; and the Settings tab">
 </picture>
 
 ## 📦 Install
@@ -115,9 +115,9 @@ Pawformance reads the same kernel counters Activity Monitor uses (`host_processo
 The animals aren't sprite sheets. Each one is a set of proportions (body, bones, head, ears and tail) fed to a small **procedural animation rig**:
 
 - every leg has three bones and a foot, like the real thing: upper arm, forearm and pastern in front; thigh, shin and metatarsus behind, with elbows, hocks and wrists that fold the right way;
-- gaits are joint-angle keyframes modelled on high-speed studies of real animals: the rotary gallop of cats and dogs, a horse's transverse gallop, a rabbit's half-bound, a trot, a theropod's two-legged stride, a penguin's waddle and a swallow's wingbeat;
-- the spine stretches and gathers each stride, the lowest foot is pinned to the ground, and airtime is added while every foot is off it;
-- far-side legs are drawn semi-transparent for depth, and the eye is a cut-out.
+- gaits are driven by where the feet go, as in game animation: each paw is planted and slides back with the ground, then lifts, folds and swings forward, and the joints are solved with inverse kinematics, so feet never slide or float. The footfalls follow high-speed studies of real animals: the rotary gallop of cats and dogs, a horse's transverse gallop, a rabbit's hop, a trot, a theropod's two-legged stride, a penguin's waddle and a swallow's wingbeat;
+- the spine stretches and gathers each stride, and the body rises into the air between footfalls;
+- each frame is one clean, solid silhouette, far legs included, and the eye is a cut-out.
 
 That makes every runner resolution-independent and smooth (12 frames per stride), and it lets a new animal be added without drawing a single pixel. The same code renders the menu bar frames, the app icon and every GIF in this README.
 

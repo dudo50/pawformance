@@ -19,8 +19,7 @@ extension RunnerRenderer {
             GaitCycle.Key(0.63, [0.05, -1.45, -0.55, -1.1]), // knee forward, foot snapped up
             GaitCycle.Key(0.79, [0.7, -1.0, 0.1, 0.2]),      // knee high
             GaitCycle.Key(0.91, [0.86, -0.28, 0.5, 1.1]),    // reaching
-        ],
-        touchdown: (0, 0, 0, 0.5), flight: (0, 0), extended: 0
+        ]
     )
 
     struct BipedPose {

@@ -112,13 +112,15 @@ public final class RunnerSprite {
     // MARK: Drawing
 
     /// Radius, in canvas units, of the fillets that blend body parts into one silhouette.
-    public static var fillet: CGFloat = 0.52
+    public static var fillet: CGFloat = 0.36
 
     /// Draws `frame` scaled into `rect`, keeping aspect ratio.
     ///
     /// Each layer is rendered as one smoothed silhouette rather than a pile of shapes: the parts
     /// are filled into a supersampled mask, blurred and re-thresholded (a morphological closing),
     /// and the result is merged with the original so creases fill in while thin details survive.
+    /// Far legs and ears are part of the same solid silhouette. `faintAlpha` is the opacity of
+    /// props (the hamster wheel).
     public static func draw(_ frame: SpriteFrame, in ctx: CGContext, rect: CGRect, color: CGColor,
                             flip: Bool = false, faintAlpha: CGFloat = 0.45, accentAlpha: CGFloat = 0.8) {
         ctx.saveGState()
@@ -149,8 +151,8 @@ public final class RunnerSprite {
             ctx.restoreGState()
         }
 
-        // Far legs first, semi-transparent, then crisp props, then the body on top.
-        paint(frame.faint, alpha: faintAlpha)
+        // Props (the hamster wheel) behind, then the whole animal as one solid silhouette, far
+        // legs included, like a classic running-animal silhouette.
         if !frame.props.isEmpty {
             ctx.setAlpha(faintAlpha)
             ctx.beginTransparencyLayer(auxiliaryInfo: nil)
@@ -159,7 +161,7 @@ public final class RunnerSprite {
             ctx.endTransparencyLayer()
             ctx.setAlpha(1)
         }
-        paint(frame.solid, alpha: 1)
+        paint(frame.faint + frame.solid, alpha: 1)
         ctx.setFillColor(opaque)
         for p in frame.fur { ctx.addPath(p); ctx.fillPath() }
 

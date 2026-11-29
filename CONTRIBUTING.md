@@ -53,13 +53,11 @@ Project layout:
    - `gait`: `.gallop`, `.hop` or `.trot` for four legs (`.waddle`, `.stride` and `.flight` are the penguin, dinosaur and bird rigs)
    - `frontUpper`, `frontLower`, `frontFoot` / `hindUpper`, `hindLower`, `hindFoot`: the three leg bones (upper arm, forearm, pastern / thigh, shin, metatarsus). The hind leg is scaled so the animal stands level.
    - `spineFlex`, `pitchAmp`, `suspension`: how bouncy the stride is
-   - `frontSwing` / `hindSwing`: how far the legs reach
    - `ears`: `.pointed`, `.floppy`, `.long`, `.round` or `.none`
    - `tail`: `.whip`, `.wag`, `.bushy`, `.pom`, `.flowing`, `.saber` or `.none`
-   - `furTufts`, `ruff`, `innerEars`, `mouthLine`: fur and face detail (see the fox and wolf)
    - `bellyTuck`, `backLine`, `archAmount`: body shape (greyhound tuck, round back, arching stride)
    - `cheeks`, `jaw`: head shape (cats and hamsters have cheeks, dogs and horses have jaws)
-   - `hindPaw`: big feet (bunnies), and `spots` for a spotted coat
+   - `hindPaw`: big feet (bunnies)
    - `tricks`: two or three quirky moves, e.g. `[.pounce, .leap, .spin]` (the first is the signature move)
    - `napStyle`: `.loaf`, `.tailWrap`, `.curl`, `.sploot`, `.chinDown`, `.standing` or `.ball`
    - `turboAt`, `paceBoost`, `pantsWhenFast`, `wheelRadius`: running quirks
@@ -71,7 +69,9 @@ Project layout:
 
 5. **Regenerate the docs assets** with `./scripts/render-assets.sh`, then open a pull request with a screenshot of your contact sheet. 🎉
 
-Need a new gait (a kangaroo hop, a snake slither) or a new ear or tail style? That's a slightly bigger change in `Gaits.swift` and `RunnerRenderer.swift`. Open an issue first so we can sketch it together.
+Need a new gait (a kangaroo hop, a snake slither) or a new ear or tail style? That's a slightly bigger change in `Locomotion.swift` (where the feet go during a stride) and `RunnerRenderer.swift`. Open an issue first so we can sketch it together.
+
+Keep the drawing simple: every animal is one solid silhouette, and at 18 points tall fine detail (fur tufts, spots, face lines) only reads as noise.
 
 ## Guidelines
 
