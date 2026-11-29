@@ -25,7 +25,7 @@ public struct SpriteFrame {
     /// Bounds including decorations (a howl's sound waves).
     public var extent: CGRect { accents.reduce(bounds) { $0.union($1.boundingBoxOfPath) } }
 
-    func transformed(_ t: CGAffineTransform) -> SpriteFrame {
+    public func transformed(_ t: CGAffineTransform) -> SpriteFrame {
         var t = t
         func map(_ ps: [CGPath]) -> [CGPath] { ps.compactMap { $0.copy(using: &t) } }
         return SpriteFrame(solid: map(solid), faint: map(faint), holes: map(holes), accents: map(accents),
@@ -41,11 +41,13 @@ public struct SpriteFrame {
 /// The body is a smooth spline through anatomical landmarks, legs grow out of the torso with
 /// muscle at the top and shaped paws, and the lowest paw is pinned to the ground.
 public enum RunnerRenderer {
-    private static let tau = Geo.tau
+    static let tau = Geo.tau
 
     struct LegPose {
-        var theta: CGFloat = 0 // swing angle from vertical, + is forward
-        var flex: CGFloat = 0  // 0 = straight, 1 = fully folded
+        var theta: CGFloat = 0 // swing of the whole leg from its standing pose, + is forward
+        var flex: CGFloat = 0  // 0 = standing, 1 = fully folded (tucked in flight, or crouched)
+        /// Explicit joint angles from a gait (upper, lower, foot, toes); overrides theta and flex.
+        var joints: [CGFloat]? = nil
     }
 
     struct Pose {
@@ -76,67 +78,129 @@ public enum RunnerRenderer {
     /// The animal at phase `t` ∈ [0, 1) of its stride, in local units, facing right.
     /// `fast` adds high-speed quirks (panting).
     public static func run(_ s: Species, t: CGFloat, fast: Bool = false) -> SpriteFrame {
+        if s.plan != .quadruped { return planRun(s, t: t) }
         var p = runPose(s, t: t)
         p.tongue = fast && s.pantsWhenFast
         return build(s, p)
     }
 
     static func runPose(_ s: Species, t: CGFloat) -> Pose {
-        let sn = sin(tau * t), cs = cos(tau * t)
-        let ph = s.gait.phases
-        func front(_ phi: CGFloat) -> LegPose {
-            let u = tau * (t + phi)
-            return LegPose(theta: s.frontSwing * sin(u), flex: max(0, cos(u)))
+        let g = s.hooves && s.gait == .gallop ? GaitCycle.horseGallop : s.gait.cycle
+        func leg(_ keys: [GaitCycle.Key], _ touchdown: CGFloat, rest: [CGFloat], swing: CGFloat) -> LegPose {
+            let a = GaitCycle.sample(keys, t - touchdown)
+            return LegPose(joints: zip(a, rest).map { k, r in r + (k - r) * swing })
         }
-        func hind(_ phi: CGFloat) -> LegPose {
-            let u = tau * (t + phi)
-            return LegPose(theta: -s.hindSwing * sin(u), flex: max(0, -cos(u)))
-        }
-        let pitch = s.pitchAmp * cs + s.stanceTilt
-        var p = Pose(length: s.bodyLength * (1 + s.spineFlex * sn), neckDir: s.neckAngle + pitch * 0.6 + 0.07 * sin(tau * t + 1))
+        let td = g.touchdown
+        // Spine: stretched when the legs reach fore and aft, gathered (and arched) when they bunch up.
+        let ext = cos(tau * (t - g.extended))
+        let pitch = s.stanceTilt + s.pitchAmp * sin(tau * (t - g.extended - 0.12))
+        var p = Pose(length: s.bodyLength * (1 + s.spineFlex * 0.55 * ext), neckDir: s.neckAngle + (pitch - s.stanceTilt) * 0.5)
         p.pitch = pitch
-        p.arch = s.hipRadius * s.archAmount * max(0, -sn)
-        p.frontFar = front(ph.0); p.hindFar = hind(ph.2); p.frontNear = front(ph.1); p.hindNear = hind(ph.3)
-        p.headAngle = pitch * 0.4 + 0.05 * sin(tau * t + 0.5)
+        p.arch = s.hipRadius * s.archAmount * max(0, -ext)
+        p.frontFar = leg(g.front, td.0, rest: GaitCycle.restFront, swing: s.frontSwing / 0.9)
+        p.frontNear = leg(g.front, td.1, rest: GaitCycle.restFront, swing: s.frontSwing / 0.9)
+        p.hindFar = leg(g.hind, td.2, rest: GaitCycle.restHind, swing: s.hindSwing / 0.9)
+        p.hindNear = leg(g.hind, td.3, rest: GaitCycle.restHind, swing: s.hindSwing / 0.9)
+        p.headAngle = -(pitch - s.stanceTilt) * 0.5 + 0.04 * sin(tau * t + 0.5)
         p.tailT = t
         p.earT = t
-        p.lift = s.suspension * pow(max(0, sn), 2)
+        // Airtime: a smooth arc while no foot is down.
+        let (start, span) = g.flight
+        if span > 0 {
+            let u = (t - start + 1).truncatingRemainder(dividingBy: 1) / span
+            if u < 1 { p.lift = s.suspension * sin(.pi * u) }
+        }
         p.wheelAngle = -t * tau / 6 // one spoke per stride, so the loop is seamless
         return p
     }
+
+    /// The animal standing still, for reference sheets.
+    public static func standing(_ s: Species) -> SpriteFrame { s.plan == .quadruped ? build(s, stand(s)) : planStanding(s) }
 
     /// Standing still, all four feet down.
     static func stand(_ s: Species) -> Pose {
         var p = Pose(length: s.bodyLength, neckDir: s.neckAngle)
         p.pitch = s.stanceTilt
+        if s.crouch > 0 {
+            // Haunches folded: tip the body up at the front until all four feet touch the ground.
+            p.hindNear = LegPose(flex: s.crouch); p.hindFar = p.hindNear
+            let bones = boneLengths(s)
+            for _ in 0..<4 {
+                func foot(_ front: Bool) -> CGPoint {
+                    var q = (front ? Geo.polar(p.pitch, p.length) : .zero) + legRoot(s, front: front).rotated(p.pitch)
+                    let a = jointAngles(front ? p.frontNear : p.hindNear, front: front)
+                    for i in 0..<3 { q = q + Geo.down(a[i], (front ? bones.front : bones.hind)[i]) }
+                    return q
+                }
+                p.pitch += (foot(false).y - foot(true).y) / p.length
+            }
+            p.neckDir = s.neckAngle + (p.pitch - s.stanceTilt) * 0.3
+        }
         return p
     }
 
     // MARK: Building a frame from a pose
 
-    private struct Leg {
-        var root, knee, foot: CGPoint
-        var upperAngle, lowerAngle: CGFloat
+    struct Leg {
+        /// Root (shoulder or hip joint), middle joint (elbow or stifle), lower joint (wrist or
+        /// hock), foot (where the paw or hoof starts).
+        var p: [CGPoint]
+        /// Toe direction (or pastern direction, for hooves), from straight down.
+        var toe: CGFloat
         var front: Bool
+        var root: CGPoint { p[0] }
+        var knee: CGPoint { p[1] }
+    }
+
+    /// Bone lengths for (front, hind). The lower hind bones are scaled so that, standing, all four
+    /// feet reach the ground at the same time.
+    static func boneLengths(_ s: Species) -> (front: [CGFloat], hind: [CGFloat]) {
+        let front = [s.frontUpper, s.frontLower, s.frontFoot]
+        let rf = GaitCycle.restFront, rh = GaitCycle.restHind
+        let frontDrop = legRoot(s, front: true).y * -1 + zip(front, rf).map { $0 * cos($1) }.reduce(0, +)
+        let tiltRise = s.bodyLength * sin(s.stanceTilt)
+        let hindTarget = frontDrop + tiltRise - legRoot(s, front: false).y * -1
+        let lower = s.hindLower * cos(rh[1]) + s.hindFoot * cos(rh[2])
+        let k = max(0.6, min(1.7, (hindTarget - s.hindUpper * cos(rh[0])) / lower))
+        return (front, [s.hindUpper, s.hindLower * k, s.hindFoot * k])
+    }
+
+    /// Where a leg attaches, relative to the shoulder (front) or hip (hind) on an unpitched body.
+    static func legRoot(_ s: Species, front: Bool) -> CGPoint {
+        front ? CGPoint(x: s.chestRadius * 0.3, y: -s.chestRadius * 0.22) : CGPoint(x: -s.hipRadius * 0.08, y: 0)
+    }
+
+    /// Joint angles for a leg pose: the gait's own keys, or the standing pose swung by `theta`
+    /// and folded by `flex`.
+    static func jointAngles(_ l: LegPose, front: Bool) -> [CGFloat] {
+        if let j = l.joints { return j }
+        let th = l.theta, f = l.flex
+        if front {
+            let r = GaitCycle.restFront
+            let a3 = r[2] + th * 0.8 - 2.2 * f
+            // Toes stay flat on the ground unless the paw is tucked up.
+            return [r[0] + th * 0.75 + 0.15 * f, r[1] + th - 0.55 * f, a3, r[3] + th * 0.12 + (a3 - 0.25 - r[3] - th * 0.12) * f]
+        } else {
+            let r = GaitCycle.restHind
+            let a3 = r[2] + th + 1.25 * f
+            return [r[0] + th + 0.75 * f, r[1] + th - 1.0 * f, a3, r[3] + th * 0.12 + (a3 + 0.1 - r[3] - th * 0.12) * min(1, f * 0.4)]
+        }
     }
 
     static func build(_ s: Species, _ p: Pose) -> SpriteFrame {
         let hip = CGPoint.zero
         let shoulder = hip + Geo.polar(p.pitch, p.length)
 
-        func frontLeg(_ l: LegPose) -> Leg {
-            let root = shoulder + CGPoint(x: 0.3, y: -s.legDrop).rotated(p.pitch)
-            let lower = l.theta - l.flex * s.frontFold
-            let knee = root + Geo.down(l.theta, s.frontUpper)
-            return Leg(root: root, knee: knee, foot: knee + Geo.down(lower, s.frontLower), upperAngle: l.theta, lowerAngle: lower, front: true)
+        let bones = boneLengths(s)
+        func makeLeg(_ l: LegPose, front: Bool) -> Leg {
+            let root = (front ? shoulder : hip) + legRoot(s, front: front).rotated(p.pitch)
+            let a = jointAngles(l, front: front), len = front ? bones.front : bones.hind
+            var pts = [root]
+            for i in 0..<3 { pts.append(pts[i] + Geo.down(a[i], len[i])) }
+            return Leg(p: pts, toe: a[3], front: front)
         }
-        func hindLeg(_ l: LegPose) -> Leg {
-            let root = hip + CGPoint(x: -0.2, y: -s.legDrop).rotated(p.pitch)
-            let upper = l.theta - s.hock - l.flex * 0.35
-            let lower = l.theta + s.hock * 0.8 + l.flex * s.hindFold
-            let knee = root + Geo.down(upper, s.hindUpper)
-            return Leg(root: root, knee: knee, foot: knee + Geo.down(lower, s.hindLower), upperAngle: upper, lowerAngle: lower, front: false)
-        }
+        func frontLeg(_ l: LegPose) -> Leg { makeLeg(l, front: true) }
+        func hindLeg(_ l: LegPose) -> Leg { makeLeg(l, front: false) }
 
         let farShapes = [frontLeg(p.frontFar), hindLeg(p.hindFar)].map { legShapes($0, s) }
         let nearHind = hindLeg(p.hindNear)
@@ -216,53 +280,70 @@ public enum RunnerRenderer {
         }
     }
 
-    /// A leg: muscle at the top (haunch or shoulder), two tapered segments, a shaped paw.
-    private static func legShapes(_ l: Leg, _ s: Species) -> [CGPath] {
-        let mid = (s.legTop + s.legBottom) / 2
-        var shapes: [CGPath] = []
-        _ = mid
-        // The limb itself: forearm or gaskin tapering to a slim cannon, a small wrist knob, and on
-        // hind legs the pointed hock that makes a leg read as an animal's.
-        let widths: [CGFloat] = l.front
-            ? [s.legTop * 1.5, s.legTop * 1.02, s.legTop * 0.66, s.legBottom * 0.86, s.legBottom * 0.96]
-            : [s.legTop * 1.85, s.legTop * 1.0, s.legTop * 0.56, s.legBottom * 0.8, s.legBottom * 0.92]
-        shapes.append(limbOutline(l.root, l.knee, l.foot, widths: widths, hock: l.front ? 0 : s.legTop * 0.42))
-        let fwd = Geo.polar(l.lowerAngle), up = Geo.polar(l.lowerAngle + .pi / 2)
-        if s.hooves {
-            // Hoof: narrow at the coronet, flaring to a flat sole, toe angled forward.
-            let k = s.paw * 1.1
-            let c = l.foot - up * (k * 0.35)
-            shapes.append(Geo.smoothClosed([
-                c + fwd * (-0.4 * k) + up * (0.5 * k), c + fwd * (0.42 * k) + up * (0.5 * k),
-                c + fwd * (0.95 * k) + up * (-0.52 * k), c + fwd * (-0.62 * k) + up * (-0.52 * k),
-            ], tension: 0.35))
+    /// A leg drawn from its bones: the muscle masses of the upper arm or thigh, a forearm or
+    /// gaskin tapering to a slim pastern or metatarsus, the bony points of elbow and hock, and a
+    /// paw (or hoof).
+    static func legShapes(_ l: Leg, _ s: Species) -> [CGPath] {
+        let W = s.legTop, B = s.legBottom
+        let p = l.p
+        func lerp(_ a: CGPoint, _ b: CGPoint, _ u: CGFloat) -> CGPoint { a + (b - a) * u }
+        // Centre line with (front, back) half-widths at each point.
+        var spine: [(CGPoint, CGFloat, CGFloat)]
+        let buried = p[0] + Geo.unit(p[0] - p[1]) * (W * 0.9)
+        if l.front {
+            spine = [
+                (buried, 1.05 * W, 1.05 * W),
+                (p[0], 1.05 * W, 1.1 * W),
+                (lerp(p[0], p[1], 0.6), 0.85 * W, 0.95 * W),
+                (p[1], 0.7 * W, 0.95 * W),                 // elbow: the point sticks out behind
+                (lerp(p[1], p[2], 0.3), 0.62 * W, 0.56 * W), // forearm muscle
+                (lerp(p[1], p[2], 0.78), 0.46 * W, 0.42 * W),
+                (p[2], 0.95 * B, 1.05 * B),                // wrist
+                (lerp(p[2], p[3], 0.55), 0.78 * B, 0.78 * B),
+                (p[3], 0.82 * B, 0.82 * B),
+            ]
         } else {
-            // Paw: a sleek oval along the ground when planted, curling when the leg folds. Big
-            // feet get longer, not rounder.
+            spine = [
+                (buried, 1.3 * W, 1.3 * W),
+                (p[0], 1.25 * W, 1.45 * W),
+                (lerp(p[0], p[1], 0.5), 1.12 * W, 1.42 * W), // thigh: front of the flank, big hamstrings
+                (p[1], 0.76 * W, 1.0 * W),                 // stifle
+                (lerp(p[1], p[2], 0.35), 0.5 * W, 0.74 * W), // gaskin
+                (lerp(p[1], p[2], 0.8), 0.36 * W, 0.4 * W),
+                (p[2], 0.9 * B, 1.0 * B + 0.5 * B),        // hock, with its point
+                (lerp(p[2], p[3], 0.5), 0.78 * B, 0.78 * B),
+                (p[3], 0.82 * B, 0.82 * B),
+            ]
+        }
+        var front: [CGPoint] = [], back: [CGPoint] = []
+        for i in spine.indices {
+            let a = spine[max(0, i - 1)].0, b = spine[min(spine.count - 1, i + 1)].0
+            let d = Geo.unit(b - a)
+            let n = CGPoint(x: -d.y, y: d.x) // forward side for a leg pointing down
+            front.append(spine[i].0 + n * spine[i].1)
+            back.append(spine[i].0 - n * spine[i].2)
+        }
+        var shapes = [Geo.smoothClosed(front + back.reversed(), tension: 0.8)]
+
+        let toeDir = Geo.down(l.toe, 1), up = CGPoint(x: -toeDir.y, y: toeDir.x)
+        if s.hooves {
+            // Fetlock, a sloping pastern, then the hoof: its front wall parallel to the pastern,
+            // flaring to a flat sole. Standing, the pastern slopes ~0.55 rad forward.
+            let k = s.paw
+            let pastern = l.toe - (.pi / 2 - 0.55)
+            let coronet = p[3] + Geo.down(pastern, k * 0.95)
+            shapes.append(Geo.circle(p[3], B * 1.05)) // fetlock joint
+            shapes.append(Geo.capsule(p[3], B * 0.9, coronet, B * 0.72))
+            let rot = pastern - 0.55
+            func hoof(_ x: CGFloat, _ y: CGFloat) -> CGPoint { coronet + CGPoint(x: x * k, y: y * k).rotated(rot) }
+            shapes.append(Geo.smoothClosed([hoof(-0.42, 0.08), hoof(0.32, 0.02), hoof(0.82, -0.9), hoof(-0.48, -0.86)], tension: 0.3))
+        } else {
+            // Paw: a compact oval of toes ahead of the heel pad. Big feet get longer, not rounder.
             let big = l.front ? 1 : s.hindPaw
-            let rx = s.paw * 1.2 * big, ry = s.paw * 0.72 * (1 + (big - 1) * 0.25)
-            shapes.append(Geo.ellipse(l.foot + fwd * (rx * 0.42), rx: rx, ry: ry, angle: l.lowerAngle))
+            let rx = s.paw * 1.12 * big, ry = s.paw * 0.6 * (1 + (big - 1) * 0.2)
+            shapes.append(Geo.ellipse(p[3] + toeDir * (rx * 0.5) + up * (ry * 0.15), rx: rx, ry: ry, angle: l.toe - .pi / 2))
         }
         return shapes
-    }
-
-    /// A smooth limb outline through root → knee → foot with the given half-widths at root,
-    /// upper middle, knee, lower middle and foot. `hock` pushes the back of the knee out into a point.
-    private static func limbOutline(_ root: CGPoint, _ knee: CGPoint, _ foot: CGPoint, widths w: [CGFloat], hock: CGFloat) -> CGPath {
-        // The top starts well inside the body so the leg never leaves a nub on the belly line.
-        let upDir = root - knee, upLen = max(0.0001, upDir.length)
-        let buried = root + upDir * (w[0] * 0.55 / upLen)
-        let centre = [buried, root, root + (knee - root) * 0.4, knee, knee + (foot - knee) * 0.5, foot]
-        let widths = [w[0] * 0.9] + w
-        var front: [CGPoint] = [], back: [CGPoint] = []
-        for i in 0..<centre.count {
-            let a = centre[max(0, i - 1)], b = centre[min(centre.count - 1, i + 1)]
-            let d = b - a, len = max(0.0001, d.length)
-            let n = CGPoint(x: -d.y / len, y: d.x / len) // left of the direction of travel = forward side
-            front.append(centre[i] + n * widths[i])
-            back.append(centre[i] - n * (widths[i] + (i == 3 ? hock : 0)))
-        }
-        return Geo.smoothClosed(front + back.reversed(), tension: 0.85)
     }
 
     /// The torso as one smooth outline through anatomical landmarks.
@@ -328,8 +409,9 @@ public enum RunnerRenderer {
         let fwd = Geo.polar(pitch), up = Geo.polar(pitch + .pi / 2)
         // Hand-scattered so it reads as a coat, not a grid. (x along spine, y up, size)
         let layout: [(CGFloat, CGFloat, CGFloat)] = [
-            (0.06, 0.42, 0.46), (0.27, 0.66, 0.4), (0.36, 0.2, 0.48), (0.55, 0.56, 0.44),
-            (0.74, 0.16, 0.42), (0.86, 0.6, 0.4), (0.16, -0.12, 0.36),
+            (0.0, 0.5, 0.3), (0.12, 0.2, 0.32), (0.2, 0.62, 0.3), (0.3, 0.32, 0.34), (0.4, 0.66, 0.3),
+            (0.46, 0.06, 0.3), (0.52, 0.4, 0.34), (0.62, 0.7, 0.3), (0.68, 0.18, 0.32), (0.78, 0.5, 0.32),
+            (0.88, 0.8, 0.28), (0.9, 0.22, 0.3), (1.0, 0.55, 0.3), (0.08, -0.12, 0.26), (0.34, -0.06, 0.26),
         ]
         for (x, y, r) in layout {
             let lift = arch * (1 - abs(x - 0.5) * 2) * 0.8
@@ -372,7 +454,9 @@ public enum RunnerRenderer {
     /// One frame of `kind` at progress `t` ∈ [0, 1), or nil for tricks that are just a burst
     /// of speed (zoomies).
     public static func trick(_ s: Species, _ kind: Species.Trick, t: CGFloat) -> SpriteFrame? {
+        if s.plan != .quadruped { return planTrick(s, kind, t: t) }
         switch kind {
+        case .toboggan, .flap, .roar, .barrelRoll, .swoop: return nil
         case .zoomies: return nil
         case .playBow: return build(s, playBow(s, t))
         case .pounce: return build(s, pounce(s, t))
@@ -412,6 +496,11 @@ public enum RunnerRenderer {
         case .periscope: return 2.2
         case .cheeks: return 2.0
         case .howl: return 2.6
+        case .toboggan: return 2.6
+        case .flap: return 1.8
+        case .roar: return 2.4
+        case .barrelRoll: return 1.6
+        case .swoop: return 2.0
         }
     }
 
@@ -631,6 +720,7 @@ public enum RunnerRenderer {
 
     /// The species' sleeping pose, breathing slowly. Shown when the machine idles.
     public static func nap(_ s: Species, t: CGFloat) -> SpriteFrame {
+        if s.plan != .quadruped { return planNap(s, t: t) }
         switch s.napStyle {
         case .standing:
             // Horses doze on their feet: legs still, head low, tail swishing slowly.

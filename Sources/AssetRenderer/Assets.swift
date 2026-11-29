@@ -54,6 +54,34 @@ enum Assets {
         bmp.savePNG(url)
     }
 
+    /// Standing pose plus six moments of the stride, big, for judging anatomy and leg action.
+    static func gaitSheet(to url: URL, only: [String]? = nil) {
+        let list = Species.all.filter { only == nil || only!.contains($0.id) }
+        let cols = 7
+        let canvas = RunnerSprite.canvas
+        let cell = CGSize(width: 310, height: 180)
+        let bmp = Bitmap(Int(cell.width) * cols, Int(cell.height) * list.count)
+        bmp.fill(.hex(0xFFFFFF))
+        for (r, s) in list.enumerated() {
+            let n = RunnerSprite.runFrameCount
+            let frames = [RunnerRenderer.standing(s)] + stride(from: 0, to: n, by: 2).map { RunnerRenderer.run(s, t: CGFloat($0) / CGFloat(n)) }
+            let box = frames.reduce(CGRect.null) { $0.union($1.bounds) }
+            let k = min((canvas.width - 1) / box.width, (canvas.height - 1.6) / box.height)
+            let fit = CGAffineTransform(translationX: 0.5 - box.minX * k, y: 0.6 - box.minY * k).scaledBy(x: k, y: k)
+            let y = CGFloat(list.count - 1 - r) * cell.height
+            for (c, f) in frames.enumerated() {
+                let rect = CGRect(x: CGFloat(c) * cell.width, y: y, width: cell.width, height: cell.height)
+                bmp.fill(.hex(c % 2 == 0 ? 0xF6F6F8 : 0xEFEFF3), rect)
+                let px = cell.width / canvas.width
+                bmp.fill(.hex(0xB8B8C4), CGRect(x: rect.minX, y: rect.minY + 0.6 * px - 1, width: rect.width, height: 1))
+                RunnerSprite.draw(f.transformed(fit), in: bmp.ctx, rect: CGRect(x: rect.minX, y: rect.minY, width: cell.width, height: canvas.height * px),
+                                  color: ink)
+            }
+            bmp.text(s.name, at: CGPoint(x: 8, y: y + cell.height - 22), size: 15, weight: .semibold, color: .darkGray)
+        }
+        bmp.savePNG(url)
+    }
+
     /// Every frame-based trick of every animal, five moments each.
     static func trickSheet(to url: URL) {
         let pairs = Species.all.flatMap { s in s.tricks.filter { $0 != .zoomies }.map { (s, $0) } }
@@ -232,8 +260,8 @@ enum Assets {
         // The parade
         let ground: CGFloat = 118
         bmp.fill(.hex(0xFFFFFF, 0.14), CGRect(x: 60, y: ground, width: 1160, height: 2))
-        let pick: [(Species, Int)] = [(.horse, 2), (.wolf, 8), (.dog, 7), (.fox, 4), (.cat, 9), (.bunny, 3), (.corgi, 6),
-                                      (.cheetah, 1), (.hamster, 5)]
+        let pick: [(Species, Int)] = [(.horse, 2), (.wolf, 8), (.dino, 3), (.dog, 7), (.fox, 4), (.cat, 9), (.bunny, 3),
+                                      (.corgi, 6), (.penguin, 2), (.cheetah, 1), (.bird, 0), (.hamster, 5)]
         let w: CGFloat = 1160 / CGFloat(pick.count)
         for (i, (s, f)) in pick.enumerated() {
             let sprite = RunnerSprite(species: s)
@@ -262,102 +290,216 @@ enum Assets {
 
     // MARK: - Hero GIF: the menu bar, zoomed in, as the load changes
 
-    struct Scene { let species: Species; let metric: String; let from: Double; let to: Double }
+    /// One beat of the intro: an animal running on one metric while its load glides `from` → `to`.
+    struct Beat {
+        let species: Species, metric: String, from: Double, to: Double, seconds: Double
+        var nap = false
+    }
+
+    /// The intro GIF: a zoomed-in macOS menu bar with the pet at real size, the same animal big on
+    /// a stage, and a live stats card whose graph shows the load driving its speed. Animals
+    /// crossfade from one to the next, and the story ends with the cat napping on an idle Mac.
+    /// When set, `hero` also saves a contact sheet of a few of its frames here (for review).
+    static var heroPreview: URL?
 
     static func hero(to url: URL) {
-        let W = 960, H = 300
-        let fps = 20.0, perScene = 1.3
-        let scenes = [
-            Scene(species: .cat, metric: "CPU", from: 0.12, to: 0.42),
-            Scene(species: .dog, metric: "CPU", from: 0.42, to: 0.74),
-            Scene(species: .cheetah, metric: "CPU", from: 0.86, to: 1.0),
-            Scene(species: .fox, metric: "GPU", from: 0.7, to: 0.55),
-            Scene(species: .wolf, metric: "Memory", from: 0.55, to: 0.68),
-            Scene(species: .bunny, metric: "Network", from: 0.5, to: 0.32),
-            Scene(species: .corgi, metric: "Disk", from: 0.48, to: 0.66),
-            Scene(species: .cat, metric: "CPU", from: 0.03, to: 0.02),
+        let W = 1000, H = 440
+        let fps = 20.0
+        let beats = [
+            Beat(species: .cat, metric: "CPU", from: 0.06, to: 0.34, seconds: 1.7),
+            Beat(species: .dog, metric: "CPU", from: 0.34, to: 0.58, seconds: 1.4),
+            Beat(species: .cheetah, metric: "CPU", from: 0.58, to: 0.97, seconds: 1.6),
+            Beat(species: .horse, metric: "GPU", from: 0.84, to: 0.66, seconds: 1.3),
+            Beat(species: .dino, metric: "Memory", from: 0.66, to: 0.72, seconds: 1.3),
+            Beat(species: .penguin, metric: "Network", from: 0.52, to: 0.38, seconds: 1.2),
+            Beat(species: .bird, metric: "Disk", from: 0.38, to: 0.24, seconds: 1.2),
+            Beat(species: .cat, metric: "CPU", from: 0.1, to: 0.02, seconds: 2.1, nap: true),
         ]
+        let starts = beats.indices.map { i in beats[..<i].reduce(0) { $0 + $1.seconds } }
+        let total = beats.reduce(0) { $0 + $1.seconds }
         let sprites = Dictionary(uniqueKeysWithValues: Species.all.map { ($0.id, RunnerSprite(species: $0)) })
-        let frameCount = Int(Double(scenes.count) * perScene * fps)
-        var images: [CGImage] = []
-        var phase = 0.0, napPhase = 0.0
-        let bmp = Bitmap(W, H)
-        let scale: CGFloat = 3.6 // menu bar zoom: 1pt = 3.6px
-        let barH = 24 * scale
+        let white = NSColor.white
+        let fade = 0.34
+        /// A dip: the old animal fades out, then the new one fades in, so outlines never ghost.
+        func dip(_ u: CGFloat) -> (out: CGFloat, in: CGFloat) { (max(0, 1 - 2 * u), max(0, 2 * u - 1)) }
 
+        func beatAt(_ t: Double) -> (Int, Double) {
+            let i = max(0, (starts.lastIndex { $0 <= t }) ?? 0)
+            return (i, t - starts[i])
+        }
+        func load(_ i: Int, _ local: Double) -> Double {
+            let b = beats[i], u = max(0, min(1, local / b.seconds))
+            return b.from + (b.to - b.from) * u * u * (3 - 2 * u)
+        }
+        func label(_ metric: String, _ load: Double, compact: Bool = true) -> String {
+            metric == "Network" ? Format.rate(load * 9_000_000, compact: compact)
+                : metric == "Disk" ? Format.rate(load * 60_000_000, compact: compact) : Format.percent(load)
+        }
+
+        // Static layer: wallpaper, menu bar, menus, status icons, card.
+        let barH: CGFloat = 52, zoom = barH / 24
+        let bg = Bitmap(W, H)
+        backdrop(bg)
+        let top = CGFloat(H)
+        bg.fill(.hex(0x0B0A10, 0.55), CGRect(x: 0, y: top - barH, width: CGFloat(W), height: barH))
+        bg.fill(.hex(0xFFFFFF, 0.07), CGRect(x: 0, y: top - barH, width: CGFloat(W), height: 1))
+        let midY = top - barH / 2, textY = midY - 13 * zoom * 0.36
+        var x: CGFloat = 26
+        x += bg.text("Finder", at: CGPoint(x: x, y: textY), size: 13 * zoom, weight: .bold, color: white) + 30
+        for m in ["File", "Edit", "View", "Go", "Window"] {
+            x += bg.text(m, at: CGPoint(x: x, y: textY), size: 13 * zoom, color: white.withAlphaComponent(0.88)) + 28
+        }
+        let clockW = bg.text("Sun 9:41", at: CGPoint(x: CGFloat(W) - 24, y: textY), size: 13 * zoom, weight: .medium, color: white, align: .right)
+        let ctx0 = bg.ctx
+        // Wi-Fi: three arcs and a dot.
+        let wifi = CGPoint(x: CGFloat(W) - 24 - clockW - 40, y: midY - 7 * zoom * 0.5)
+        ctx0.setStrokeColor(.hex(0xFFFFFF, 0.92)); ctx0.setLineWidth(2.6); ctx0.setLineCap(.round)
+        for r in [CGFloat(8), 14, 20] {
+            ctx0.addArc(center: wifi, radius: r, startAngle: .pi / 4, endAngle: .pi * 3 / 4, clockwise: false)
+            ctx0.strokePath()
+        }
+        ctx0.setFillColor(.hex(0xFFFFFF, 0.92)); ctx0.fillEllipse(in: CGRect(x: wifi.x - 2.6, y: wifi.y - 2.6, width: 5.2, height: 5.2))
+        // Battery.
+        let battery = CGRect(x: wifi.x - 40 - 52, y: midY - 11, width: 48, height: 22)
+        ctx0.addPath(CGPath(roundedRect: battery, cornerWidth: 6, cornerHeight: 6, transform: nil))
+        ctx0.setStrokeColor(.hex(0xFFFFFF, 0.7)); ctx0.setLineWidth(2); ctx0.strokePath()
+        bg.fill(.hex(0xFFFFFF, 0.92), CGRect(x: battery.minX + 4, y: battery.minY + 4, width: 30, height: battery.height - 8))
+        bg.fill(.hex(0xFFFFFF, 0.6), CGRect(x: battery.maxX + 2, y: midY - 4, width: 3, height: 8))
+        let labelRight = battery.minX - 24
+        // Stats card.
+        let card = CGRect(x: 630, y: 54, width: 340, height: 300)
+        ctx0.addPath(CGPath(roundedRect: card, cornerWidth: 24, cornerHeight: 24, transform: nil))
+        ctx0.setFillColor(.hex(0xFFFFFF, 0.055)); ctx0.fillPath()
+        ctx0.addPath(CGPath(roundedRect: card.insetBy(dx: 0.5, dy: 0.5), cornerWidth: 24, cornerHeight: 24, transform: nil))
+        ctx0.setStrokeColor(.hex(0xFFFFFF, 0.1)); ctx0.setLineWidth(1); ctx0.strokePath()
+        let background = bg.image()
+
+        let stage = CGRect(x: 24, y: 26, width: 580, height: 580 * RunnerSprite.canvas.height / RunnerSprite.canvas.width)
+        let px = stage.width / RunnerSprite.canvas.width
+        let groundY = stage.minY + 0.35 * px
+        let graph = CGRect(x: card.minX + 26, y: card.minY + 28, width: card.width - 52, height: 92)
+
+        let frameCount = Int(total * fps)
+        var phase = 0.0, napPhase = 0.0
+        var history: [Double] = []
+        var images: [CGImage] = []
+        let bmp = Bitmap(W, H)
         for i in 0..<frameCount {
             let t = Double(i) / fps
-            let si = min(scenes.count - 1, Int(t / perScene))
-            let scene = scenes[si]
-            let local = (t - Double(si) * perScene) / perScene
-            let ease = local * local * (3 - 2 * local)
-            let load = scene.from + (scene.to - scene.from) * ease
-            let napping = si == scenes.count - 1 && local > 0.25
-            let sprite = sprites[scene.species.id]!
-            let rate = Animator.strideRate(load: load)
+            let (bi, local) = beatAt(t)
+            let beat = beats[bi]
+            let l = load(bi, local)
+            history.append(l)
+            let rate = Animator.strideRate(load: l) * beat.species.paceBoost
             phase = (phase + rate / fps).truncatingRemainder(dividingBy: 1)
             napPhase = (napPhase + 0.4 / fps).truncatingRemainder(dividingBy: 1)
-            let frames = napping ? sprite.nap : load > 0.75 ? sprite.turbo : sprite.run
-            let p = napping ? napPhase : phase
-            let frame = frames[min(frames.count - 1, Int(p * Double(frames.count)))]
 
-            backdrop(bmp)
-            let ctx = bmp.ctx
-            // menu bar
-            bmp.fill(.hex(0x000000, 0.32), CGRect(x: 0, y: CGFloat(H) - barH, width: CGFloat(W), height: barH))
-            bmp.fill(.hex(0xFFFFFF, 0.1), CGRect(x: 0, y: CGFloat(H) - barH, width: CGFloat(W), height: 1))
-            let midY = CGFloat(H) - barH / 2
-            // right side: clock, battery, then our runner
-            bmp.text("Sun 9:41", at: CGPoint(x: CGFloat(W) - 26, y: midY - 15), size: 13 * scale, weight: .medium, color: .white, align: .right)
-            let battery = CGRect(x: CGFloat(W) - 330, y: midY - 5.5 * scale, width: 24 * scale, height: 11 * scale)
-            ctx.addPath(CGPath(roundedRect: battery, cornerWidth: 3 * scale, cornerHeight: 3 * scale, transform: nil))
-            ctx.setStrokeColor(.hex(0xFFFFFF, 0.75)); ctx.setLineWidth(1.1 * scale); ctx.strokePath()
-            bmp.fill(.hex(0xFFFFFF, 0.9), battery.insetBy(dx: 2 * scale, dy: 2 * scale).divided(atDistance: 14 * scale, from: .minXEdge).slice)
-            let label = scene.metric == "Network" ? Format.rate(load * 9_000_000, compact: true)
-                : scene.metric == "Disk" ? Format.rate(load * 60_000_000, compact: true) : Format.percent(load)
-            let labelX = battery.minX - 26
-            bmp.text(label, at: CGPoint(x: labelX, y: midY - 15), size: 13 * scale, weight: .regular, color: .white, mono: true, align: .right)
-            let runnerW = RunnerSprite.canvas.width * scale, runnerH = RunnerSprite.canvas.height * scale
-            let runnerRect = CGRect(x: labelX - 4 * 13 * scale * 0.62 - runnerW - 4, y: midY - runnerH / 2, width: runnerW, height: runnerH)
-            RunnerSprite.draw(frame, in: ctx, rect: runnerRect, color: .hex(0xFFFFFF))
-            // a hint of other menu extras on the left
-            for k in 0..<3 {
-                let r = CGRect(x: 40 + CGFloat(k) * 70, y: midY - 6 * scale, width: 12 * scale, height: 12 * scale)
-                ctx.addPath(CGPath(roundedRect: r, cornerWidth: 3 * scale, cornerHeight: 3 * scale, transform: nil))
-                ctx.setFillColor(.hex(0xFFFFFF, 0.16)); ctx.fillPath()
+            func frame(_ b: Beat, _ ld: Double, napping: Bool) -> SpriteFrame {
+                let sp = sprites[b.species.id]!
+                let frames = napping ? sp.nap : ld > b.species.turboAt ? sp.turbo : sp.run
+                let p = napping ? napPhase : phase
+                return frames[min(frames.count - 1, Int(p * Double(frames.count)))]
             }
-            // highlight ring around the runner
-            let ring = runnerRect.insetBy(dx: -10, dy: -6)
-            ctx.addPath(CGPath(roundedRect: ring, cornerWidth: 14, cornerHeight: 14, transform: nil))
-            ctx.setStrokeColor(CGColor.hex(0xFF6E4A, 0.9)); ctx.setLineWidth(3); ctx.strokePath()
+            // What's on screen: the current animal, crossfading from the previous one, and (in the
+            // last beat) from running to napping.
+            var layers: [(SpriteFrame, CGFloat)] = []
+            let napAt = 0.55
+            if beat.nap && local > napAt {
+                let d = dip(CGFloat(min(1, (local - napAt) / fade)))
+                if d.out > 0 { layers.append((frame(beat, l, napping: false), d.out)) }
+                layers.append((frame(beat, l, napping: true), max(d.in, d.out > 0 ? 0 : 1)))
+            } else if bi > 0 && local < fade {
+                let d = dip(CGFloat(local / fade))
+                let prev = beats[bi - 1]
+                if d.out > 0 { layers.append((frame(prev, prev.to, napping: false), d.out)) }
+                if d.in > 0 { layers.append((frame(beat, l, napping: false), d.in)) }
+            } else {
+                layers.append((frame(beat, l, napping: false), 1))
+            }
+            let napping = beat.nap && local > napAt
 
-            // Caption block
-            let name = napping ? "\(scene.species.name) is napping" : scene.species.name
-            bmp.text(name, at: CGPoint(x: 56, y: 120), size: 34, weight: .bold, color: .white)
-            bmp.text("\(scene.metric) \(label)", at: CGPoint(x: 56, y: 70), size: 26, weight: .semibold,
-                     color: NSColor(cgColor: coral)!, mono: true)
-            let track = CGRect(x: 56, y: 40, width: 300, height: 12)
-            ctx.addPath(CGPath(roundedRect: track, cornerWidth: 6, cornerHeight: 6, transform: nil))
-            ctx.setFillColor(.hex(0xFFFFFF, 0.14)); ctx.fillPath()
-            let fill = CGRect(x: track.minX, y: track.minY, width: max(12, track.width * load), height: track.height)
-            ctx.addPath(CGPath(roundedRect: fill, cornerWidth: 6, cornerHeight: 6, transform: nil))
-            ctx.setFillColor(load > 0.75 ? pink : coral); ctx.fillPath()
+            let ctx = bmp.ctx
+            ctx.draw(background, in: bmp.rect)
 
-            // Big runner
-            let big = CGRect(x: 420, y: 26, width: 480, height: 166)
-            bmp.fill(.hex(0xFFFFFF, 0.12), CGRect(x: 440, y: 31, width: 460, height: 2))
-            RunnerSprite.draw(frame, in: ctx, rect: big, color: .hex(0xFFFFFF), faintAlpha: 0.38)
+            // Stage: soft ground shadow, then the big animal.
+            for (f, alpha) in layers {
+                let b = f.bounds
+                let air = max(0, b.minY - 0.4)
+                let w = b.width * px * 0.62 / (1 + air * 0.12)
+                let cx = stage.minX + b.midX * px
+                for (k, a) in [(1.0, 0.1), (0.75, 0.1), (0.5, 0.12)] as [(CGFloat, CGFloat)] {
+                    let r = CGRect(x: cx - w * k / 2, y: groundY - 7 * k, width: w * k, height: 14 * k)
+                    ctx.setFillColor(.hex(0x000000, a * alpha / (1 + air * 0.25))); ctx.fillEllipse(in: r)
+                }
+                RunnerSprite.draw(f, in: ctx, rect: stage, color: .hex(0xFFFFFF, alpha), faintAlpha: 0.36)
+            }
 
+            // Menu bar: the pet at real size and the value.
+            let value = label(beat.metric, l)
+            let lw = bmp.text(value, at: CGPoint(x: labelRight, y: textY), size: 13 * zoom, color: white, mono: true, align: .right)
+            let rw = RunnerSprite.canvas.width * zoom, rh = RunnerSprite.canvas.height * zoom
+            let runnerRect = CGRect(x: labelRight - lw - 8 - rw, y: midY - rh / 2, width: rw, height: rh)
+            for (f, alpha) in layers { RunnerSprite.draw(f, in: ctx, rect: runnerRect, color: .hex(0xFFFFFF, alpha)) }
+
+            // Card: metric, big number, who's running, and the load graph.
+            let hot = l > beat.species.turboAt
+            let accent = hot ? pink : coral
+            bmp.text(beat.metric.uppercased(), at: CGPoint(x: card.minX + 26, y: card.maxY - 40), size: 15, weight: .semibold,
+                     color: white.withAlphaComponent(0.55), kern: 1.6)
+            bmp.text("LIVE", at: CGPoint(x: card.maxX - 26, y: card.maxY - 40), size: 12, weight: .bold,
+                     color: NSColor(cgColor: accent)!, align: .right, kern: 1.2)
+            bmp.text(label(beat.metric, l, compact: false), at: CGPoint(x: card.minX + 24, y: card.maxY - 112), size: 58,
+                     weight: .heavy, color: white, mono: true)
+            let who = napping ? "\(beat.species.name) · napping" : "\(beat.species.name) · \(String(format: "%.1f", rate)) strides/s"
+            bmp.text(who, at: CGPoint(x: card.minX + 26, y: card.maxY - 146), size: 17, weight: .medium,
+                     color: white.withAlphaComponent(0.72))
+            // Graph: the last few seconds of load.
+            let n = 90
+            let recent = Array(history.suffix(n))
+            let step = graph.width / CGFloat(n - 1)
+            let pts = recent.enumerated().map { k, v in
+                CGPoint(x: graph.maxX - CGFloat(recent.count - 1 - k) * step, y: graph.minY + CGFloat(v) * graph.height)
+            }
+            ctx.setStrokeColor(.hex(0xFFFFFF, 0.08)); ctx.setLineWidth(1)
+            for g in 0...2 {
+                let y = graph.minY + graph.height * CGFloat(g) / 2
+                ctx.move(to: CGPoint(x: graph.minX, y: y)); ctx.addLine(to: CGPoint(x: graph.maxX, y: y)); ctx.strokePath()
+            }
+            if pts.count > 1 {
+                let area = CGMutablePath()
+                area.move(to: CGPoint(x: pts[0].x, y: graph.minY))
+                area.addLines(between: pts)
+                area.addLine(to: CGPoint(x: pts[pts.count - 1].x, y: graph.minY))
+                area.closeSubpath()
+                ctx.saveGState()
+                ctx.addPath(area); ctx.clip()
+                let g = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: [accent.copy(alpha: 0.42)!, accent.copy(alpha: 0)!] as CFArray, locations: [0, 1])!
+                ctx.drawLinearGradient(g, start: CGPoint(x: 0, y: graph.maxY), end: CGPoint(x: 0, y: graph.minY), options: [])
+                ctx.restoreGState()
+                let line = CGMutablePath(); line.addLines(between: pts)
+                ctx.addPath(line); ctx.setStrokeColor(accent); ctx.setLineWidth(3); ctx.setLineJoin(.round); ctx.strokePath()
+                if let last = pts.last {
+                    ctx.setFillColor(.hex(0xFFFFFF)); ctx.fillEllipse(in: CGRect(x: last.x - 5, y: last.y - 5, width: 10, height: 10))
+                }
+            }
             images.append(bmp.image())
         }
         Bitmap.write(images: images, to: url, type: .gif, delays: Array(repeating: 1 / fps, count: images.count))
+        if let preview = heroPreview {
+            let picks = stride(from: 6, to: images.count, by: images.count / 8).prefix(8).map { images[$0] }
+            let sheet = Bitmap(W * 2, H * 4)
+            for (k, img) in picks.enumerated() {
+                sheet.ctx.draw(img, in: CGRect(x: (k % 2) * W, y: (3 - k / 2) * H, width: W, height: H))
+            }
+            sheet.savePNG(preview)
+        }
     }
 
     // MARK: - Pack GIF: everyone running at once
 
     static func pack(to url: URL) {
-        let cols = 5, rows = (Species.all.count + cols - 1) / cols
-        let cellW: CGFloat = 200, cellH: CGFloat = 140, pad: CGFloat = 14
+        let cols = 4, rows = (Species.all.count + cols - 1) / cols
+        let cellW: CGFloat = 230, cellH: CGFloat = 150, pad: CGFloat = 14
         let W = Int(CGFloat(cols) * cellW + pad * CGFloat(cols + 1))
         let H = Int(CGFloat(rows) * cellH + pad * CGFloat(rows + 1))
         let bmp = Bitmap(W, H)
@@ -390,6 +532,7 @@ enum Assets {
         .zoomies: "zoomies!", .playBow: "play bow", .pounce: "mouse pounce", .binky: "binky", .rear: "rearing up",
         .loop: "loop-the-loop", .stretch: "big stretch", .leap: "flying leap", .spin: "chasing its tail", .buck: "bucking",
         .periscope: "periscope", .cheeks: "stuffing cheeks", .howl: "howling",
+        .toboggan: "tobogganing", .flap: "flapping", .roar: "roaring", .barrelRoll: "loop-the-loop", .swoop: "swooping",
     ]
     static let napNames: [Species.NapStyle: String] = [
         .loaf: "loaf", .tailWrap: "tail-wrapped loaf", .curl: "curled in its tail", .sploot: "sploot",

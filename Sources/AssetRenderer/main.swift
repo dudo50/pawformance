@@ -15,6 +15,11 @@ case "contact":
     Assets.contactSheet(to: root.appendingPathComponent("contact.png"))
 case "zoom":
     Assets.contactSheet(to: root.appendingPathComponent("zoom.png"), zoom: true)
+case "gait":
+    Assets.gaitSheet(to: root.appendingPathComponent("gait.png"), only: CommandLine.arguments.count > 3 ? Array(CommandLine.arguments.dropFirst(3)) : nil)
+case "hero":
+    Assets.heroPreview = root.appendingPathComponent("hero-frames.png")
+    Assets.hero(to: root.appendingPathComponent("hero.gif"))
 case "large":
     let only = CommandLine.arguments.count > 3 ? Array(CommandLine.arguments.dropFirst(3)) : nil
     Assets.largeSheet(to: root.appendingPathComponent("large.png"), only: only)

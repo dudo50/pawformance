@@ -74,6 +74,11 @@ extension Species.Trick {
         case .periscope: return "Periscope"
         case .cheeks: return "Stuff Cheeks"
         case .howl: return "Howl"
+        case .toboggan: return "Toboggan"
+        case .flap: return "Flap"
+        case .roar: return "Roar"
+        case .barrelRoll: return "Loop the Loop"
+        case .swoop: return "Swoop"
         }
     }
 
@@ -93,6 +98,11 @@ extension Species.Trick {
         case .periscope: return "Stands up tall on its hind legs to look around."
         case .cheeks: return "Sits up and stuffs its cheeks."
         case .howl: return "Sits back, muzzle to the sky, and howls."
+        case .toboggan: return "Flops onto its belly and slides along."
+        case .flap: return "Stands tall and flaps its flippers."
+        case .roar: return "Head up, jaws wide, a mighty roar."
+        case .barrelRoll: return "A loop-the-loop in mid-air."
+        case .swoop: return "Folds its wings, dives, and pulls out."
         }
     }
 }

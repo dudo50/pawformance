@@ -34,7 +34,7 @@ Project layout:
    ```swift
    static let otter = Species(id: "otter", name: "Otter", emoji: "🦦", blurb: "Built for splashing.") {
        $0.bodyLength = 10; $0.hipRadius = 2.2; $0.chestRadius = 2.3
-       $0.frontUpper = 2.0; $0.frontLower = 1.8; $0.hindUpper = 2.2; $0.hindLower = 1.9
+       $0.frontUpper = 2.2; $0.frontLower = 1.6; $0.frontFoot = 0.6; $0.hindUpper = 2.2; $0.hindLower = 1.6; $0.hindFoot = 1.1
        $0.headRadius = 1.9; $0.snoutLength = 0.8; $0.snoutRadius = 0.8
        $0.ears = .round(radius: 0.5)
        $0.tail = .wag(length: 6, width: 0.9, angle: .pi + 0.1)
@@ -50,7 +50,8 @@ Project layout:
    ```
 
    Tweak the numbers until it looks right. Useful knobs:
-   - `gait`: `.gallop`, `.hop` or `.trot`
+   - `gait`: `.gallop`, `.hop` or `.trot` for four legs (`.waddle`, `.stride` and `.flight` are the penguin, dinosaur and bird rigs)
+   - `frontUpper`, `frontLower`, `frontFoot` / `hindUpper`, `hindLower`, `hindFoot`: the three leg bones (upper arm, forearm, pastern / thigh, shin, metatarsus). The hind leg is scaled so the animal stands level.
    - `spineFlex`, `pitchAmp`, `suspension`: how bouncy the stride is
    - `frontSwing` / `hindSwing`: how far the legs reach
    - `ears`: `.pointed`, `.floppy`, `.long`, `.round` or `.none`
@@ -64,13 +65,13 @@ Project layout:
    - `turboAt`, `paceBoost`, `pantsWhenFast`, `wheelRadius`: running quirks
    - `quirk`: one line describing all of the above, for reviewers (the app keeps quirks a surprise)
 
-   See every move of every animal with `swift run pawformance-assets tricks /tmp && open /tmp/tricks.png`.
+   Check the stride with `swift run pawformance-assets gait /tmp otter && open /tmp/gait.png` (standing pose plus six moments of the run), and every move of every animal with `swift run pawformance-assets tricks /tmp && open /tmp/tricks.png`.
 
 4. **Run the tests.** `./scripts/test.sh` checks that every frame of every animal stays inside the menu bar canvas and touches the ground.
 
 5. **Regenerate the docs assets** with `./scripts/render-assets.sh`, then open a pull request with a screenshot of your contact sheet. 🎉
 
-Need a new gait (a penguin waddle, a bird flapping) or a new ear or tail style? That's a slightly bigger change in `RunnerRenderer.swift`. Open an issue first so we can sketch it together.
+Need a new gait (a kangaroo hop, a snake slither) or a new ear or tail style? That's a slightly bigger change in `Gaits.swift` and `RunnerRenderer.swift`. Open an issue first so we can sketch it together.
 
 ## Guidelines
 

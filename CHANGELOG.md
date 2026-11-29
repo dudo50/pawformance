@@ -4,6 +4,16 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+- 🐧 **Penguin** (waddles, flippers out), 🦖 **Dinosaur** (a T. rex on two legs, tiny arms and all) and 🐦 **Bird** (a swallow in flight that lands to nap). Each has quirks of its own.
+
+### Changed
+- 🦴 **Legs rebuilt from anatomy.** Every leg now has three bones and a foot (upper arm, forearm and pastern; thigh, shin and metatarsus) with real elbows, wrists, stifles and hocks.
+- 🏃 **Gaits keyframed from real locomotion**: rotary and transverse gallops, a rabbit's half-bound, a trot, a two-legged stride, a waddle and a wingbeat. No more stiff swinging.
+- 🐶 🐎 🐆 The corgi, horse and cheetah are redrawn with true proportions: a long, low, deep-chested corgi; a horse with a deep barrel, long arched neck, slim cannons and hooves; a cheetah with a small head, deep chest, wasp waist and long tail.
+- 🎬 A new intro GIF: a crisp menu bar, the pet big on stage, and a live stats card whose graph shows the load driving its speed.
+- The README drops the roadmap section.
+
 ### Fixed
 - The ⓘ next to Tricks & quirks stays open while you move the pointer into it, so "Click for a trick" can actually be clicked.
 - README images load from the website with content-hashed URLs, so GitHub never shows outdated GIFs after a release.

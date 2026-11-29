@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="https://dudo50.github.io/pawformance/assets/icon-512.png?v=e67cbeda" width="128" height="128" alt="Pawformance app icon: a cat sprinting over a CPU meter">
+  <img src="https://dudo50.github.io/pawformance/assets/icon-512.png?v=3fb886a1" width="128" height="128" alt="Pawformance app icon: a cat sprinting over a CPU meter">
 </p>
 
 <h1 align="center">Pawformance</h1>
 
 <p align="center">
   <b>A menu bar pet that runs as fast as your Mac works.</b><br>
-  Cats, dogs, foxes, wolves, bunnies and more sprint across your macOS menu bar at the speed of your CPU, GPU, memory, network or disk.<br>
+  Cats, dogs, wolves, penguins, a T. rex and more race across your macOS menu bar at the speed of your CPU, GPU, memory, network or disk.<br>
   <b>Completely free and open source.</b> No ads, no in-app purchases, no subscriptions, no accounts, no tracking.
 </p>
 
@@ -28,16 +28,16 @@
 </p>
 
 <p align="center">
-  <img src="https://dudo50.github.io/pawformance/assets/hero.gif?v=4e2e0e81" width="860" alt="Pawformance in the macOS menu bar: a cat, dog, cheetah, fox, wolf, bunny and corgi run faster as CPU load rises, then the cat naps when the Mac is idle">
+  <img src="https://dudo50.github.io/pawformance/assets/hero.gif?v=164f393d" width="860" alt="Pawformance in the macOS menu bar: a cat, dog, cheetah, horse, dinosaur, penguin and bird run faster as the load rises, next to a live load graph, then the cat naps when the Mac is idle">
 </p>
 
-Pawformance is a **macOS menu bar app that shows your CPU usage as a running animal**. The busier your Mac, the faster your pet runs. When your Mac idles, it curls up for a nap. It's lightweight, private, and written natively in Swift, with nine original animals drawn entirely from code.
+Pawformance is a **macOS menu bar app that shows your CPU usage as a running animal**. The busier your Mac, the faster your pet runs. When your Mac idles, it curls up for a nap. It's lightweight, private, and written natively in Swift, with twelve original animals drawn entirely from code.
 
 ## ✨ Features
 
 **🐾 A pet with a personality**
 
-- **Nine animals, three gaits.** Cat, dog, corgi, fox, wolf, bunny, horse, cheetah and hamster, each with its own build and stride.
+- **Twelve animals that really move.** Cat, dog, corgi, fox, wolf, bunny, horse, cheetah, hamster, penguin, dinosaur and bird. They gallop, hop, trot, waddle, stride and fly, each with its own build.
 - **Runs on the load you pick:** CPU, GPU, memory, network or disk. Speed lines at full tilt, optional heat colors.
 - **Naps when your Mac is idle**, and has a few surprises up its sleeve. Keep an eye on it.
 
@@ -58,7 +58,7 @@ Pawformance is a **macOS menu bar app that shows your CPU usage as a running ani
 ## 🐾 Meet the pack
 
 <p align="center">
-  <img src="https://dudo50.github.io/pawformance/assets/pack.gif?v=dd9ae655" width="860" alt="All nine Pawformance runners running at once: cat, dog, corgi, fox, wolf, bunny, horse, cheetah and hamster">
+  <img src="https://dudo50.github.io/pawformance/assets/pack.gif?v=124f2e23" width="860" alt="All twelve Pawformance runners at once: cat, dog, corgi, fox, wolf, bunny, horse, cheetah, hamster, penguin, dinosaur and bird">
 </p>
 
 | Runner | Gait | Personality |
@@ -72,14 +72,17 @@ Pawformance is a **macOS menu bar app that shows your CPU usage as a running ani
 | 🐎 Horse | gallop | Full gallop when the fans spin up. |
 | 🐆 Cheetah | gallop | For when your CPU hits 100%. |
 | 🐹 Hamster | trot | A wheel-certified athlete. |
+| 🐧 Penguin | waddle | Waddles with purpose. |
+| 🦖 Dinosaur | stride | A T. rex, tiny arms and all. |
+| 🐦 Bird | flight | A swallow on the wing. Lands for a nap. |
 
-**Want a penguin, a dino or your own dog?** Every animal is about 30 lines of numbers. See [Add an animal in 5 minutes](CONTRIBUTING.md#add-an-animal-in-5-minutes).
+**Want an otter, an owl or your own dog?** Every animal is about 30 lines of numbers. See [Add an animal in 5 minutes](CONTRIBUTING.md#add-an-animal-in-5-minutes).
 
 ## 📸 Screenshots
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://dudo50.github.io/pawformance/assets/screenshot-dark.png?v=192fb916">
-  <img src="https://dudo50.github.io/pawformance/assets/screenshot-light.png?v=e233702a" alt="Pawformance popover: the Stats tab with CPU, GPU, memory, network, storage, battery health and thermals; the Pack tab to choose an animal; and the Settings tab">
+  <source media="(prefers-color-scheme: dark)" srcset="https://dudo50.github.io/pawformance/assets/screenshot-dark.png?v=306fd974">
+  <img src="https://dudo50.github.io/pawformance/assets/screenshot-light.png?v=bb94a4b2" alt="Pawformance popover: the Stats tab with CPU, GPU, memory, network, storage, battery health and thermals; the Pack tab to choose an animal; and the Settings tab">
 </picture>
 
 ## 📦 Install
@@ -109,24 +112,14 @@ Requires macOS 13 Ventura or later. Universal binary for Apple silicon and Intel
 
 Pawformance reads the same kernel counters Activity Monitor uses (`host_processor_info`, `host_statistics64`, IOKit accelerator and block-storage statistics, and interface byte counters) once per second. Disk capacity is checked once a minute. It maps the chosen load onto a stride rate: a gentle trot at idle, a full sprint at 100%.
 
-The animals aren't sprite sheets. Each one is a set of proportions (body length, leg segments, ear and tail style) fed to a small **procedural animation rig**:
+The animals aren't sprite sheets. Each one is a set of proportions (body, bones, head, ears and tail) fed to a small **procedural animation rig**:
 
-- legs swing on phase-offset sinusoids, and knees fold only during the swing phase;
-- the spine stretches and gathers each stride, arching when the legs gather;
-- the lowest paw is pinned to the ground, and a little airtime is added at full stretch;
+- every leg has three bones and a foot, like the real thing: upper arm, forearm and pastern in front; thigh, shin and metatarsus behind, with elbows, hocks and wrists that fold the right way;
+- gaits are joint-angle keyframes modelled on high-speed studies of real animals: the rotary gallop of cats and dogs, a horse's transverse gallop, a rabbit's half-bound, a trot, a theropod's two-legged stride, a penguin's waddle and a swallow's wingbeat;
+- the spine stretches and gathers each stride, the lowest foot is pinned to the ground, and airtime is added while every foot is off it;
 - far-side legs are drawn semi-transparent for depth, and the eye is a cut-out.
 
 That makes every runner resolution-independent and smooth (12 frames per stride), and it lets a new animal be added without drawing a single pixel. The same code renders the menu bar frames, the app icon and every GIF in this README.
-
-## 🗺️ Roadmap
-
-- [ ] More animals: penguin (waddle), dinosaur, bird (flight). [Help wanted!](https://github.com/dudo50/pawformance/issues?q=is%3Aissue+is%3Aopen+label%3A%22new+animal%22)
-- [ ] Top processes in the Stats tab
-- [ ] Multiple runners at once (for example, a cat for CPU and a dog for memory)
-- [ ] Localization
-- [ ] Notarized builds and auto-updates (Sparkle)
-
-Have an idea? [Open a discussion](https://github.com/dudo50/pawformance/discussions) or [request an animal](https://github.com/dudo50/pawformance/issues/new?template=new_animal.yml).
 
 ## ❓ FAQ
 

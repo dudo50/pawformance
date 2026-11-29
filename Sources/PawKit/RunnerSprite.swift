@@ -56,7 +56,8 @@ public final class RunnerSprite {
                 let p = (t + CGFloat(k) / 3).truncatingRemainder(dividingBy: 1)
                 guard p < 0.9 else { continue }
                 let size = 1.1 + p * 1.5
-                let start = f.anchor + CGPoint(x: -1.4, y: 0.6)
+                var start = f.anchor + CGPoint(x: -1.4, y: 0.6)
+                start.y = min(start.y, ceiling - 4.4) // tall sleepers: z's float beside the head
                 let rise = max(0, min(p * 6, ceiling - size - start.y))
                 let o = CGPoint(x: start.x - p * 6.5, y: start.y + rise)
                 let z = [o + CGPoint(x: 0, y: size), o + CGPoint(x: size, y: size), o, o + CGPoint(x: size, y: 0)]
@@ -80,7 +81,9 @@ public final class RunnerSprite {
         var trickFit = fit
         if !trickBox.isNull {
             let maxW = Self.canvas.width - 0.6, maxH = Self.canvas.height - ground - top
-            let k = min(1, maxW / trickBox.width, maxH / (trickBox.maxY - ground))
+            // Size by the full height, including anything that dips below the ground (a loop),
+            // since that part gets lifted back up afterwards.
+            let k = min(1, maxW / trickBox.width, maxH / (trickBox.maxY - min(trickBox.minY, ground)))
             let cx = min(max(trickBox.midX, trickBox.width * k / 2 + 0.3), Self.canvas.width - trickBox.width * k / 2 - 0.3)
             trickFit = fit.concatenating(
                 CGAffineTransform(translationX: cx, y: ground).scaledBy(x: k, y: k).translatedBy(x: -trickBox.midX, y: -ground))
