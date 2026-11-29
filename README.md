@@ -78,8 +78,10 @@ Pawformance is a **free, open-source macOS menu bar app that shows your CPU usag
 **Homebrew:**
 
 ```bash
-brew install --cask dudo50/tap/pawformance
+brew tap dudo50/tap && brew trust dudo50/tap && brew install --cask pawformance
 ```
+
+(Homebrew 7+ asks you to `brew trust` third-party taps once.)
 
 **Build from source** (Xcode or just the Command Line Tools):
 

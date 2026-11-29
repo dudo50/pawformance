@@ -177,7 +177,7 @@
           <a class="btn" href="https://github.com/dudo50/pawformance">★ Star on GitHub</a>
         </div>
         <div class="fine">macOS 13+ · Apple silicon &amp; Intel · MIT licensed</div>
-        <div class="brew"><span>brew install --cask dudo50/tap/pawformance</span><button type="button" id="copy">Copy</button></div>
+        <div class="brew"><span>brew tap dudo50/tap && brew trust dudo50/tap && brew install --cask pawformance</span><button type="button" id="copy">Copy</button></div>
         <div class="demo"><img src="assets/hero.gif" width="960" height="300" alt="Pawformance in the macOS menu bar: animals run faster as CPU load rises, and the cat naps when idle"></div>
       </section>
 
@@ -254,7 +254,7 @@
     document.getElementById('copy').addEventListener('click', function () {
       var btn = this;
       try {
-        navigator.clipboard.writeText('brew install --cask dudo50/tap/pawformance').then(function () {
+        navigator.clipboard.writeText('brew tap dudo50/tap && brew trust dudo50/tap && brew install --cask pawformance').then(function () {
           btn.textContent = 'Copied';
           setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
         });

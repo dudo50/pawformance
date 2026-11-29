@@ -80,7 +80,7 @@ jobs:
             echo
             echo "### Install"
             echo "- **Download** \`Pawformance.dmg\` below and drag it to Applications, or"
-            echo "- \`brew install --cask dudo50/tap/pawformance\`"
+            echo "- \`brew tap dudo50/tap && brew trust dudo50/tap && brew install --cask pawformance\`"
             echo
             echo "Universal binary (Apple silicon + Intel), macOS 13+."
           } >> notes.md
