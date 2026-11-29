@@ -4,6 +4,8 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-11-29
+
 ### Added
 - 🎭 Quirks: every animal has three moves it does on its own every minute or two, picked at random: zoomies, play bow, tail chase, mouse pounce, flying leap, binky, periscope, rearing, bucking, big stretch, loop-the-loop and stuffing cheeks.
 - Running quirks: dogs and corgis pant when running hard, corgis scramble faster, horses lope, the cheetah hits turbo at 60% load, and the hamster runs in a wheel.
@@ -13,6 +15,11 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 
 ### Changed
 - Coral switches in Settings, aligned right.
+- Website and docs state clearly that Pawformance is completely free and open source.
+
+### Fixed
+- High CPU (up to ~6%) on menu bars that switch between light and dark text often: frames are now rasterized lazily and cached per colour, back to ~1.6%.
+- Storage capacity is checked once a minute instead of every 15 seconds.
 
 ## [1.2.0] - 2026-11-29
 
@@ -48,7 +55,8 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 - Low Power Mode, Reduce Motion and display-sleep awareness. About 1% CPU at full sprint.
 - Universal binary (Apple silicon + Intel), macOS 13+.
 
-[Unreleased]: https://github.com/dudo50/pawformance/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/dudo50/pawformance/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/dudo50/pawformance/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/dudo50/pawformance/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/dudo50/pawformance/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/dudo50/pawformance/releases/tag/v1.0.0
