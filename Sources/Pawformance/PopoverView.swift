@@ -42,7 +42,7 @@ struct PopoverView: View {
                 case .settings: SettingsView(settings: settings, gpuAvailable: monitor.gpuAvailable)
                 }
             }
-            .frame(height: 372, alignment: .top) // same size for every tab, so the popover never jumps
+            .frame(height: monitor.hasBattery ? 512 : 444, alignment: .top) // same size for every tab, so the popover never jumps
 
             Divider()
             footer
@@ -128,8 +128,11 @@ struct StatsView: View {
                 }
                 .help("\(s.storageName): \(Format.storage(s.storageUsed)) of \(Format.storage(s.storageTotal)) used. The graph shows disk read + write activity.")
             }
+            if let b = s.battery { BatteryCard(battery: b) }
+            ThermalsCard(reading: s.thermals, history: monitor.thermalHistory)
             HStack {
-                Label(thermal, systemImage: "thermometer.medium")
+                Label("\(ProcessInfo.processInfo.activeProcessorCount) cores · \(Format.bytes(ProcessInfo.processInfo.physicalMemory)) RAM",
+                      systemImage: "macbook")
                 Spacer()
                 Label("Up \(Format.uptime(ProcessInfo.processInfo.systemUptime))", systemImage: "clock")
             }
@@ -138,15 +141,72 @@ struct StatsView: View {
             .padding(.horizontal, 4)
         }
     }
+}
 
-    private var thermal: String {
-        switch ProcessInfo.processInfo.thermalState {
-        case .nominal: return "Thermals nominal"
-        case .fair: return "Thermals fair"
-        case .serious: return "Running hot"
-        case .critical: return "Throttling"
-        @unknown default: return "Thermals —"
+/// CPU temperature with history, thermal pressure, GPU/SSD temperatures and fans.
+struct ThermalsCard: View {
+    let reading: ThermalReading?
+    let history: [Double]
+
+    var body: some View {
+        let state = ProcessInfo.processInfo.thermalState
+        MetricCard(title: "Thermals", icon: "thermometer.medium",
+                   value: reading?.cpu.map { "CPU " + Self.celsius($0) } ?? pressure(state),
+                   detail: reading?.cpu == nil ? "Sensors unavailable" : pressure(state),
+                   history: history, tint: tint(state), sparkHeight: 18,
+                   valueColor: state == .serious || state == .critical ? .red : nil) {
+            if !extras.isEmpty {
+                Text(extras)
+                    .font(.caption2).foregroundStyle(.secondary).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.75)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
+        .help(help(state))
+    }
+
+    static func celsius(_ t: Double) -> String { String(format: "%.0f °C", t) }
+
+    private var extras: String {
+        guard let r = reading else { return "" }
+        var parts: [String] = []
+        if let g = r.gpu { parts.append("GPU \(Self.celsius(g))") }
+        if let d = r.ssd { parts.append("SSD \(Self.celsius(d))") }
+        if !r.fans.isEmpty {
+            let rpm = r.fans.map { $0 < 50 ? "off" : "\($0.formatted()) rpm" }
+            parts.append((r.fans.count == 1 ? "Fan " : "Fans ") + rpm.joined(separator: " / "))
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    private func pressure(_ s: ProcessInfo.ThermalState) -> String {
+        switch s {
+        case .nominal: return "No throttling"
+        case .fair: return "Warm"
+        case .serious: return "Hot · throttling"
+        case .critical: return "Critical"
+        @unknown default: return "—"
+        }
+    }
+
+    private func tint(_ s: ProcessInfo.ThermalState) -> Color {
+        switch s {
+        case .nominal: return .pink
+        case .fair: return .orange
+        default: return .red
+        }
+    }
+
+    private func help(_ s: ProcessInfo.ThermalState) -> String {
+        guard let r = reading else { return "Thermal pressure: \(pressure(s)). Temperature sensors aren't readable on this Mac." }
+        var lines = ["Thermal pressure: \(pressure(s))."]
+        if let c = r.cpu, let m = r.cpuMax { lines.append("CPU average \(Self.celsius(c)), hottest sensor \(Self.celsius(m)).") }
+        if let b = r.battery { lines.append("Battery \(Self.celsius(b)).") }
+        for (i, rpm) in r.fans.enumerated() {
+            let max = i < r.fanMax.count && r.fanMax[i] > 0 ? " of \(r.fanMax[i].formatted()) max" : ""
+            lines.append("Fan \(i + 1): \(rpm.formatted()) rpm\(max).")
+        }
+        return lines.joined(separator: " ")
     }
 }
 
@@ -158,6 +218,7 @@ struct MetricCard<Extra: View>: View {
     let history: [Double]
     let tint: Color
     var sparkHeight: CGFloat = 26
+    var showSparkline = true
     var valueColor: Color? = nil
     @ViewBuilder var extra: () -> Extra
 
@@ -175,13 +236,84 @@ struct MetricCard<Extra: View>: View {
             }
             .frame(width: 96, alignment: .leading)
             VStack(spacing: 3) {
-                Sparkline(values: history, tint: tint).frame(height: sparkHeight)
+                if showSparkline { Sparkline(values: history, tint: tint).frame(height: sparkHeight) }
                 extra()
             }
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
         .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.045)))
+    }
+}
+
+/// Charge, time left, and battery health (Apple's "Maximum Capacity" and condition).
+struct BatteryCard: View {
+    let battery: BatteryStatus
+
+    var body: some View {
+        let b = battery
+        let serviceSoon = b.condition != "Normal"
+        let worn = b.health < 0.8
+        MetricCard(title: "Battery", icon: symbol, value: Format.percent(b.charge), detail: status,
+                   history: [], tint: chargeTint, showSparkline: false) {
+            VStack(spacing: 3) {
+                HStack(spacing: 4) {
+                    Text("Health")
+                    Spacer(minLength: 4)
+                    Text("\(Format.percent(b.health))\(b.healthIsEstimate ? " est." : "") · \(b.condition)")
+                        .foregroundStyle(serviceSoon ? .red : worn ? .orange : .secondary)
+                }
+                CapacityBar(fraction: b.health, tint: serviceSoon ? .red : worn ? .orange : .green)
+                HStack(spacing: 4) {
+                    Text(b.designCycles.map { "\(b.cycleCount)/\($0) cycles" } ?? "\(b.cycleCount) cycles")
+                    Spacer(minLength: 4)
+                    Text(extras)
+                }
+            }
+            .font(.caption2).foregroundStyle(.secondary).monospacedDigit()
+            .lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .help(help)
+    }
+
+    private var status: String {
+        let b = battery
+        if b.fullyCharged || (b.onPower && b.charge >= 0.995) { return "Fully charged" }
+        if b.isCharging { return b.minutesRemaining.map { "\(Format.duration(minutes: $0)) to full" } ?? "Charging" }
+        if b.onPower { return "On power adapter" }
+        return b.minutesRemaining.map { "\(Format.duration(minutes: $0)) left" } ?? "Estimating…"
+    }
+
+    private var extras: String {
+        var parts: [String] = []
+        if let t = battery.temperature { parts.append(String(format: "%.0f °C", t)) }
+        if let w = battery.watts, abs(w) >= 0.1 { parts.append(String(format: "%.1f W", abs(w))) }
+        return parts.joined(separator: " · ")
+    }
+
+    private var chargeTint: Color {
+        if battery.isCharging || battery.onPower { return .green }
+        return battery.charge <= 0.1 ? .red : battery.charge <= 0.2 ? .orange : .green
+    }
+
+    private var symbol: String {
+        if battery.isCharging { return "battery.100.bolt" }
+        switch battery.charge {
+        case ..<0.13: return "battery.0"
+        case ..<0.38: return "battery.25"
+        case ..<0.63: return "battery.50"
+        case ..<0.88: return "battery.75"
+        default: return "battery.100"
+        }
+    }
+
+    private var help: String {
+        let b = battery
+        var s = "Maximum capacity \(Format.percent(b.health)) of new"
+        if b.healthIsEstimate { s += " (estimated: \(b.fullChargeCapacity) of \(b.designCapacity) mAh)" }
+        s += ". Condition: \(b.condition). \(b.cycleCount) charge cycles."
+        if let w = b.watts, abs(w) >= 0.1 { s += String(format: " %@ %.1f W.", w > 0 ? "Charging at" : "Using", abs(w)) }
+        return s
     }
 }
 
@@ -258,7 +390,7 @@ struct PackView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                 ForEach(Species.all) { s in
                     let selected = s.id == settings.speciesID
                     Button { settings.speciesID = s.id } label: {
@@ -266,12 +398,12 @@ struct PackView: View {
                             Image(nsImage: selected ? runner.image : (Self.thumbnails[s.id] ?? NSImage()))
                                 .resizable()
                                 .aspectRatio(contentMode: .fit)
-                                .frame(height: 30)
+                                .frame(height: 46)
                                 .foregroundStyle(.primary)
                             Text(s.name).font(.caption).foregroundStyle(selected ? Color.paw : .secondary)
                         }
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
+                        .padding(.vertical, 12)
                         .background(RoundedRectangle(cornerRadius: 10)
                             .fill(selected ? Color.paw.opacity(0.14) : Color.primary.opacity(0.045)))
                         .overlay(RoundedRectangle(cornerRadius: 10)
@@ -281,6 +413,20 @@ struct PackView: View {
                     .buttonStyle(.plain)
                     .help(s.blurb)
                 }
+                Button { NSWorkspace.shared.open(AppInfo.repo.appendingPathComponent("blob/main/CONTRIBUTING.md")) } label: {
+                    VStack(spacing: 4) {
+                        Image(systemName: "plus").font(.system(size: 22, weight: .medium)).frame(height: 46)
+                        Text("Add yours").font(.caption)
+                    }
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .overlay(RoundedRectangle(cornerRadius: 10)
+                        .strokeBorder(Color.secondary.opacity(0.45), style: StrokeStyle(lineWidth: 1.2, dash: [4, 3])))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Design a new runner in about 30 lines of Swift and open a pull request.")
             }
             HStack(alignment: .top, spacing: 6) {
                 Image(systemName: "pawprint.fill").foregroundStyle(Color.paw)

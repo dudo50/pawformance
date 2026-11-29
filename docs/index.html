@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pawformance: a running cat CPU monitor for the Mac menu bar (free RunCat alternative)</title>
   <meta name="description" content="Pawformance is a free, open-source macOS menu bar app: a cat, dog, fox, bunny or horse runs as fast as your CPU, GPU, memory, network or disk works, with storage used and free at a glance. About 1% CPU, no tracking.">
-  <meta name="keywords" content="macOS menu bar CPU monitor, running cat menu bar, RunCat alternative, CPU usage menu bar Mac, disk space menu bar Mac, storage monitor macOS, menu bar pet, system monitor macOS, open source Mac app">
+  <meta name="keywords" content="macOS menu bar CPU monitor, Mac CPU temperature menu bar, battery health menu bar Mac, running cat menu bar, RunCat alternative, CPU usage menu bar Mac, disk space menu bar Mac, storage monitor macOS, menu bar pet, system monitor macOS, open source Mac app">
   <link rel="canonical" href="https://dudo50.github.io/pawformance/">
   <meta name="theme-color" content="#15131d">
   <link rel="icon" type="image/png" href="assets/favicon.png">
@@ -32,7 +32,7 @@
     "name": "Pawformance",
     "operatingSystem": "macOS 13 or later",
     "applicationCategory": "UtilitiesApplication",
-    "description": "A free, open-source macOS menu bar app that shows CPU, GPU, memory, network or disk load as a running animal, plus storage used and free.",
+    "description": "A free, open-source macOS menu bar app that shows CPU, GPU, memory, network or disk load as a running animal, plus storage, battery health, temperatures and fans.",
     "url": "https://dudo50.github.io/pawformance/",
     "downloadUrl": "https://github.com/dudo50/pawformance/releases/latest/download/Pawformance.dmg",
     "image": "https://dudo50.github.io/pawformance/assets/icon-512.png",
@@ -188,6 +188,8 @@
           <div class="card"><div class="emoji">⚡</div><h3>Follows what matters</h3><p>Speed tracks CPU, GPU, memory, network or disk throughput. You choose.</p></div>
           <div class="card"><div class="emoji">💤</div><h3>Naps when idle</h3><p>Under 5% load your pet curls up with floating z's. Horses doze standing up.</p></div>
           <div class="card"><div class="emoji">📊</div><h3>Live stats popover</h3><p>Sparklines, per-core CPU, GPU, memory, network up/down, thermals and uptime.</p></div>
+          <div class="card"><div class="emoji">🔋</div><h3>Battery health</h3><p>Maximum capacity and condition exactly as System Settings shows them, plus cycles, time left and power draw.</p></div>
+          <div class="card"><div class="emoji">🌡️</div><h3>Thermals</h3><p>CPU, GPU and SSD temperatures, fan speed and throttling, on Apple silicon and Intel Macs.</p></div>
           <div class="card"><div class="emoji">💾</div><h3>Storage at a glance</h3><p>Disk used and free, matching Finder, a bar that turns red when you're low, and live read/write activity.</p></div>
           <div class="card"><div class="emoji">🪶</div><h3>Featherlight</h3><p>About 1% CPU at full sprint. Frames are pre-rendered and swapped in a Core Animation layer.</p></div>
           <div class="card"><div class="emoji">🔋</div><h3>Energy-aware</h3><p>Respects Low Power Mode and Reduce Motion, and stops completely while the display sleeps.</p></div>
@@ -232,6 +234,7 @@
         <details><summary>Is it free? Is there a catch?</summary><p>It's free and open source under the MIT license, with no ads, accounts or tracking. If you like it, a GitHub star helps others find it.</p></details>
         <details><summary>Is this a RunCat alternative?</summary><p>Yes. Pawformance is an independent, open-source take on the menu bar runner idea, with 8 original animals, GPU, memory and network modes, a nap mode and a built-in stats popover. It isn't affiliated with RunCat.</p></details>
         <details><summary>macOS says it can't verify the developer. What do I do?</summary><p>Builds aren't notarized yet. Open <b>System Settings → Privacy &amp; Security</b> and click <b>Open Anyway</b>, or run <code>xattr -dr com.apple.quarantine /Applications/Pawformance.app</code> once.</p></details>
+        <details><summary>Does it show temperatures and battery health?</summary><p>Yes. The Stats tab shows CPU, GPU and SSD temperatures, fan speed and thermal pressure on every Mac whose hardware exposes them (all Apple silicon generations and Intel), plus battery maximum capacity, condition and cycles matching System Settings.</p></details>
         <details><summary>Does it show disk space?</summary><p>Yes. The Stats tab shows how much of your startup disk is used and free (including purgeable space, like Finder), warns when you're low, and graphs disk read/write activity. Right-click the pet for a quick storage summary.</p></details>
         <details><summary>How is CPU usage measured?</summary><p>From the kernel's per-core tick counters, the same source as Activity Monitor. Memory "used" is app + wired + compressed memory, also matching Activity Monitor.</p></details>
         <details><summary>Which Macs are supported?</summary><p>Any Mac on macOS 13 Ventura or later. It's a universal app for Apple silicon and Intel.</p></details>

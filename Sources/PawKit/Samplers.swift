@@ -145,7 +145,8 @@ public final class GPUSampler {
         while service != 0 {
             if let stats = IORegistryEntryCreateCFProperty(service, "PerformanceStatistics" as CFString, kCFAllocatorDefault, 0)?
                 .takeRetainedValue() as? [String: Any],
-               let value = (stats["Device Utilization %"] as? NSNumber) ?? (stats["GPU Activity(%)"] as? NSNumber) {
+               let value = (stats["Device Utilization %"] as? NSNumber) ?? (stats["GPU Activity(%)"] as? NSNumber)
+                    ?? (stats["Renderer Utilization %"] as? NSNumber) {
                 best = max(best ?? 0, min(1, value.doubleValue / 100))
             }
             IOObjectRelease(service)
@@ -219,4 +220,123 @@ public final class DiskIOSampler {
         }
         return found ? (read, write) : nil
     }
+}
+
+public struct BatteryStatus: Equatable {
+    /// State of charge, 0...1.
+    public var charge: Double
+    public var isCharging: Bool
+    public var onPower: Bool
+    public var fullyCharged: Bool
+    /// Minutes to empty (discharging) or to full (charging); nil while macOS is still estimating.
+    public var minutesRemaining: Int?
+    public var cycleCount: Int
+    /// Cycles the battery is rated for (usually 1000).
+    public var designCycles: Int?
+    public var designCapacity: Int // mAh
+    public var fullChargeCapacity: Int // mAh, what the battery holds today
+    public var temperature: Double? // °C
+    /// Power flowing into (+) or out of (−) the battery, in watts.
+    public var watts: Double?
+    /// Maximum capacity relative to new, 0...1. Apple's own figure when available.
+    public var health: Double
+    /// True when `health` is our own estimate rather than the figure System Settings shows.
+    public var healthIsEstimate: Bool
+    /// "Normal", "Service Recommended", ... as in System Settings → Battery.
+    public var condition: String
+
+    public init(charge: Double, isCharging: Bool, onPower: Bool, fullyCharged: Bool, minutesRemaining: Int?,
+                cycleCount: Int, designCycles: Int?, designCapacity: Int, fullChargeCapacity: Int,
+                temperature: Double?, watts: Double?, health: Double, healthIsEstimate: Bool, condition: String) {
+        self.charge = charge; self.isCharging = isCharging; self.onPower = onPower; self.fullyCharged = fullyCharged
+        self.minutesRemaining = minutesRemaining; self.cycleCount = cycleCount; self.designCycles = designCycles
+        self.designCapacity = designCapacity; self.fullChargeCapacity = fullChargeCapacity
+        self.temperature = temperature; self.watts = watts; self.health = health
+        self.healthIsEstimate = healthIsEstimate; self.condition = condition
+    }
+}
+
+/// Battery charge and health from the smart battery controller (laptops only).
+public final class BatterySampler {
+    private let service: io_service_t
+    private let lock = NSLock()
+    private var _appleHealth: (capacity: Double?, condition: String)?
+    private var appleHealth: (capacity: Double?, condition: String)? {
+        get { lock.lock(); defer { lock.unlock() }; return _appleHealth }
+        set { lock.lock(); _appleHealth = newValue; lock.unlock() }
+    }
+
+    public init() {
+        service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
+    }
+
+    deinit { if service != 0 { IOObjectRelease(service) } }
+
+    public var hasBattery: Bool { service != 0 && (number("BatteryInstalled")?.boolValue ?? false) }
+
+    /// Live readings. Cheap: reads a handful of registry keys, not the whole battery dictionary.
+    public func sample() -> BatteryStatus? {
+        guard hasBattery, let current = number("CurrentCapacity")?.doubleValue,
+              let max = number("MaxCapacity")?.doubleValue, max > 0 else { return nil }
+        let charging = flag("IsCharging")
+        let design = number("DesignCapacity")?.intValue ?? 0
+        // Apple silicon reports percentages in Current/MaxCapacity and mAh elsewhere; Intel reports
+        // mAh in MaxCapacity itself. Fall back through all of them.
+        let full = number("NominalChargeCapacity")?.intValue ?? number("AppleRawMaxCapacity")?.intValue
+            ?? (max > 100 ? Int(max) : 0)
+        let minutes = (charging ? number("AvgTimeToFull") : number("AvgTimeToEmpty") ?? number("TimeRemaining"))?.intValue
+        var watts: Double?
+        if let mv = number("Voltage")?.doubleValue, let amps = number("InstantAmperage") ?? number("Amperage") {
+            watts = mv / 1000 * Double(Int64(bitPattern: amps.uint64Value)) / 1000
+        }
+        let estimate = design > 0 ? min(1, Double(full) / Double(design)) : 1
+        let apple = appleHealth
+        return BatteryStatus(
+            charge: min(1, current / max), isCharging: charging, onPower: flag("ExternalConnected"),
+            fullyCharged: flag("FullyCharged"),
+            minutesRemaining: minutes.flatMap { $0 > 0 && $0 < 65535 ? $0 : nil },
+            cycleCount: number("CycleCount")?.intValue ?? 0, designCycles: number("DesignCycleCount9C")?.intValue,
+            designCapacity: design, fullChargeCapacity: full,
+            temperature: number("Temperature").map { $0.doubleValue / 100 },
+            watts: watts,
+            health: apple?.capacity ?? estimate, healthIsEstimate: apple?.capacity == nil,
+            condition: apple?.condition ?? "Normal")
+    }
+
+    /// Fetches Apple's "Maximum Capacity" and "Condition" (the numbers System Settings shows,
+    /// which macOS computes internally). Spawns `system_profiler`, so call it rarely and off the main thread.
+    public func refreshHealth() {
+        guard hasBattery else { return }
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/sbin/system_profiler")
+        p.arguments = ["-json", "-detailLevel", "mini", "SPPowerDataType"]
+        let pipe = Pipe()
+        p.standardOutput = pipe
+        p.standardError = FileHandle.nullDevice
+        guard (try? p.run()) != nil else { return }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        p.waitUntilExit()
+        if let parsed = Self.parseAppleHealth(data) { appleHealth = parsed }
+    }
+
+    /// Parses `system_profiler -json SPPowerDataType` output.
+    /// Older Macs and macOS versions report only the condition, not a maximum capacity figure.
+    static func parseAppleHealth(_ data: Data) -> (capacity: Double?, condition: String)? {
+        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let items = json["SPPowerDataType"] as? [[String: Any]],
+              let info = items.compactMap({ $0["sppower_battery_health_info"] as? [String: Any] }).first
+        else { return nil }
+        let percent = (info["sppower_battery_health_maximum_capacity"] as? String).flatMap { Double($0.filter(\.isNumber)) }
+        let health = info["sppower_battery_health"] as? String
+        guard percent != nil || health != nil else { return nil }
+        let condition = health.map { $0 == "Good" ? "Normal" : $0 } ?? "Normal"
+        return (percent.map { $0 / 100 }, condition)
+    }
+
+    private func number(_ key: String) -> NSNumber? {
+        guard service != 0 else { return nil }
+        return IORegistryEntryCreateCFProperty(service, key as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? NSNumber
+    }
+
+    private func flag(_ key: String) -> Bool { number(key)?.boolValue ?? false }
 }

@@ -131,6 +131,27 @@ import Testing
         #expect(s.label(.disk) == "1.0M")
     }
 
+    @Test func batteryReadingsAreSane() {
+        let sampler = BatterySampler()
+        guard sampler.hasBattery else { return } // desktops and CI runners have none
+        sampler.refreshHealth()
+        guard let b = sampler.sample() else { Issue.record("battery present but unreadable"); return }
+        #expect((0...1).contains(b.charge))
+        #expect((0.1...1.2).contains(b.health))
+        #expect(b.cycleCount >= 0 && b.designCapacity > 0)
+    }
+
+    @Test func parsesAppleBatteryHealth() throws {
+        let json = #"{"SPPowerDataType":[{"sppower_battery_health_info":{"sppower_battery_cycle_count":287,"#
+            + #""sppower_battery_health":"Good","sppower_battery_health_maximum_capacity":"84 %"}}]}"#
+        let parsed = try #require(BatterySampler.parseAppleHealth(Data(json.utf8)))
+        #expect(abs((parsed.capacity ?? 0) - 0.84) < 1e-9)
+        #expect(parsed.condition == "Normal")
+        let service = json.replacingOccurrences(of: "\"Good\"", with: "\"Service Recommended\"")
+        #expect(BatterySampler.parseAppleHealth(Data(service.utf8))?.condition == "Service Recommended")
+        #expect(BatterySampler.parseAppleHealth(Data("{}".utf8)) == nil)
+    }
+
     @Test func formatting() {
         #expect(Format.percent(0.234) == "23%")
         #expect(Format.percent(1.7) == "100%")
@@ -142,5 +163,7 @@ import Testing
         #expect(Format.storage(2_000_400_000_000) == "2.00 TB")
         #expect(Format.storage(45_300_000_000) == "45.3 GB")
         #expect(Format.storage(250_000_000) == "250 MB")
+        #expect(Format.duration(minutes: 329) == "5:29")
+        #expect(Format.duration(minutes: 45) == "0:45")
     }
 }

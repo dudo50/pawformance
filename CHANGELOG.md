@@ -4,6 +4,15 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+- 🔋 Battery health: charge, time left, Apple's own Maximum Capacity and Condition (matching System Settings), cycle count against rated cycles, temperature and power draw. Falls back to an estimate on Macs that don't report it.
+- 🌡️ Thermals: CPU temperature with history and hottest sensor, GPU and SSD temperatures, fan speeds and thermal pressure. Works on every Apple silicon generation (sensor hub, with runtime-discovered SMC fallback) and on Intel Macs (SMC).
+- Battery and thermals in the tooltip and right-click summary; core count and RAM in the Stats footer.
+
+### Changed
+- Bigger animal tiles in the Pack tab.
+- More robust GPU utilization on older GPUs and battery capacity on Intel Macs.
+
 ## [1.1.0] - 2026-11-29
 
 ### Added

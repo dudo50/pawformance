@@ -100,7 +100,7 @@ extension SystemMonitor {
     func injectDemoData() {
         var s = SystemSnapshot()
         s.cpu = 0.37
-        s.perCore = [0.62, 0.48, 0.55, 0.31, 0.12, 0.08, 0.21, 0.05, 0.44, 0.18]
+        s.perCore = Array([0.62, 0.48, 0.55, 0.31, 0.12, 0.08, 0.21, 0.05, 0.44, 0.18].prefix(ProcessInfo.processInfo.activeProcessorCount))
         s.gpu = 0.22
         s.memoryUsed = 11_700_000_000
         s.memoryTotal = 17_179_869_184
@@ -110,6 +110,11 @@ extension SystemMonitor {
         s.storageTotal = 994_660_000_000
         s.diskRead = 38_000_000
         s.diskWrite = 6_200_000
+        s.battery = BatteryStatus(charge: 0.82, isCharging: false, onPower: false, fullyCharged: false,
+                                  minutesRemaining: 252, cycleCount: 212, designCycles: 1000,
+                                  designCapacity: 5103, fullChargeCapacity: 4700, temperature: 31,
+                                  watts: -6.2, health: 0.91, healthIsEstimate: false, condition: "Normal")
+        s.thermals = ThermalReading(cpu: 52, cpuMax: 61, gpu: 44, ssd: 38, battery: 31, fans: [1850], fanMax: [7200])
         var h: [Metric: [Double]] = [:]
         for (k, m) in Metric.allCases.enumerated() {
             h[m] = (0..<Self.historyLength).map { i in
@@ -117,6 +122,12 @@ extension SystemMonitor {
                 return max(0.02, min(0.98, 0.35 + 0.22 * sin(x) + 0.12 * sin(x * 2.7 + 1) + Double(k) * 0.04))
             }
         }
-        setDemo(snapshot: s, history: h)
+        let thermal: [Double] = (0..<Self.historyLength).map { (i: Int) -> Double in
+            let x = Double(i)
+            let slow: Double = 0.12 * sin(x / 7)
+            let fast: Double = 0.05 * sin(x / 2.3)
+            return 0.3 + slow + fast
+        }
+        setDemo(snapshot: s, history: h, thermalHistory: thermal)
     }
 }

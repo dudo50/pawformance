@@ -39,6 +39,8 @@ Pawformance is a **free, open-source macOS menu bar app that shows your CPU usag
 - 💤 **Naps when idle.** Below 5% load your pet curls up with floating z's. Horses doze standing up, like real horses do.
 - 💨 **Speed lines at heavy load**, plus optional **heat colors** (green → orange → red).
 - 📊 **A real system monitor in the popover:** live sparklines, per-core CPU bars, GPU utilization, memory used and total, network up/down, thermal state and uptime.
+- 🔋 **Battery health:** charge, time left, Apple's own *Maximum Capacity* and *Condition* (the same numbers as System Settings), cycle count against the rated cycles, temperature and live power draw.
+- 🌡️ **Thermals:** CPU temperature with history, hottest sensor, GPU and SSD temperatures, fan speed and thermal pressure (throttling). Works on Apple silicon (M1 through the latest chips) and Intel Macs.
 - 💾 **Storage at a glance:** startup disk capacity used and free (matching Finder, purgeable space included), a capacity bar that turns red when you're low on space, and live disk read/write activity.
 - 🪶 **Featherlight.** About **1% CPU while sprinting** and under 20 MB of memory (measured on Apple silicon). Frames are rasterized once and swapped in a Core Animation layer. Nothing is redrawn or re-laid out per frame.
 - 🔋 **Energy-aware.** Choose Saver, Balanced or Smooth frame caps. Low Power Mode and Reduce Motion are respected automatically, and the animation stops completely while the display sleeps.
@@ -69,7 +71,7 @@ Pawformance is a **free, open-source macOS menu bar app that shows your CPU usag
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshot-dark.png">
-  <img src="docs/assets/screenshot-light.png" alt="Pawformance popover: the Stats tab with CPU, GPU, memory, network and storage; the Pack tab to choose an animal; and the Settings tab">
+  <img src="docs/assets/screenshot-light.png" alt="Pawformance popover: the Stats tab with CPU, GPU, memory, network, storage, battery health and thermals; the Pack tab to choose an animal; and the Settings tab">
 </picture>
 
 ## 📦 Install
@@ -116,8 +118,10 @@ That makes every runner resolution-independent and smooth (12 frames per stride)
 | Animals | 8 built in, add more with a pull request |
 | Speed source | CPU, GPU, memory, network or disk |
 | Storage | Capacity used and free, disk read/write |
+| Battery | Health, condition, cycles, time left, watts |
+| Thermals | CPU/GPU/SSD temperatures, fans, throttling |
 | Idle behaviour | Naps (with z's) |
-| Stats | Per-core CPU, GPU, memory, network, storage, thermals, uptime |
+| Stats | Per-core CPU, GPU, memory, network, storage, battery, thermals, uptime |
 | Own CPU usage | About 1% at full sprint |
 | Telemetry | None |
 
@@ -151,6 +155,18 @@ From per-core tick counters (`user + system + nice` over the total) since the pr
 <summary><b>Why does macOS say it can't verify the developer?</b></summary>
 
 Builds are ad-hoc signed, not notarized. See the note under Install. The release workflow already supports Developer ID signing and notarization once a certificate is added.
+</details>
+
+<details>
+<summary><b>Which Macs show temperatures and fans?</b></summary>
+
+All of them, as far as the hardware allows. On Apple silicon, Pawformance reads the on-chip sensor hub: per-core sensors on M1/M2, and die sensors on newer chips. Every Mac also gets the SMC, whose sensors are discovered at runtime rather than hard-coded per model, so new Macs work without an update. Intel Macs use the SMC's CPU, GPU, SSD and battery sensors. Fans come from the SMC, and fanless Macs like the MacBook Air simply show no fan. Virtual machines expose no sensors, so the card shows only thermal pressure there.
+</details>
+
+<details>
+<summary><b>Where does battery health come from?</b></summary>
+
+Live charge, cycles, temperature and power come from the battery controller. *Maximum Capacity* and *Condition* come from macOS itself, so they match System Settings → Battery exactly. That figure is fetched in the background at launch and every few hours. On older Macs that don't report it, Pawformance estimates it from full-charge vs design capacity and marks it "est.". Desktop Macs simply don't show the card.
 </details>
 
 <details>

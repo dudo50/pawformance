@@ -77,6 +77,8 @@ public struct SystemSnapshot: Equatable {
     public var storageTotal: UInt64 = 0
     public var diskRead: Double = 0
     public var diskWrite: Double = 0
+    public var battery: BatteryStatus?
+    public var thermals: ThermalReading?
 
     public init() {}
 
@@ -144,6 +146,11 @@ public enum Format {
         while v >= 1000, i < units.count - 1 { v /= 1024; i += 1 }
         let number = (v < 10 && i > 0) ? String(format: "%.1f", v) : String(format: "%.0f", v)
         return compact ? "\(number)\(units[i].prefix(1))" : "\(number) \(units[i])/s"
+    }
+
+    /// 0:45, 5:29 (hours:minutes).
+    public static func duration(minutes: Int) -> String {
+        String(format: "%d:%02d", minutes / 60, minutes % 60)
     }
 
     public static func uptime(_ seconds: TimeInterval) -> String {

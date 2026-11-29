@@ -100,8 +100,19 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         update(with: monitor.snapshot)
         scheduleTick(after: 0.05)
         if DevTools.diagnose {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 7) { [self] in
                 if let button = statusItem.button { DevTools.report(button: button, runner: runnerView) }
+                let s = monitor.snapshot
+                print("snapshot:             CPU \(Format.percent(s.cpu)) · storage \(Format.storage(s.storageUsed))/\(Format.storage(s.storageTotal)) · disk R \(Format.rate(s.diskRead)) W \(Format.rate(s.diskWrite))")
+                if let b = s.battery {
+                    print("battery:              \(Format.percent(b.charge)) · health \(Format.percent(b.health))\(b.healthIsEstimate ? " (est.)" : "") \(b.condition) · \(b.cycleCount) cycles · \(b.temperature.map { String(format: "%.1f °C", $0) } ?? "-") · \(b.watts.map { String(format: "%.1f W", $0) } ?? "-")")
+                }
+                if let t = s.thermals {
+                    print("thermals:             CPU \(t.cpu.map { String(format: "%.1f", $0) } ?? "-") (max \(t.cpuMax.map { String(format: "%.1f", $0) } ?? "-")) GPU \(t.gpu.map { String(format: "%.1f", $0) } ?? "-") SSD \(t.ssd.map { String(format: "%.1f", $0) } ?? "-") fans \(t.fans)")
+                } else {
+                    print("thermals:             none yet")
+                }
+                fflush(stdout)
                 NSApp.terminate(nil)
             }
         }
@@ -228,7 +239,9 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         }
         let gpu = s.gpu.map { " · GPU \(Format.percent($0))" } ?? ""
         let disk = s.storageTotal > 0 ? " · Storage \(Format.percent(s.storage)) used" : ""
-        let tip = "\(settings.species.name) · CPU \(Format.percent(s.cpu))\(gpu) · Memory \(Format.percent(s.memory)) · ↓\(Format.rate(s.netDown)) ↑\(Format.rate(s.netUp))\(disk)"
+        let battery = s.battery.map { " · Battery \(Format.percent($0.charge)) (health \(Format.percent($0.health)))" } ?? ""
+        let temp = s.thermals?.cpu.map { String(format: " · CPU %.0f °C", $0) } ?? ""
+        let tip = "\(settings.species.name) · CPU \(Format.percent(s.cpu))\(gpu) · Memory \(Format.percent(s.memory)) · ↓\(Format.rate(s.netDown)) ↑\(Format.rate(s.netUp))\(disk)\(battery)\(temp)"
         if button.toolTip != tip { button.toolTip = tip }
         button.setAccessibilityLabel("Pawformance, \(settings.metric.title) \(s.label(settings.metric))")
         positionRunner()
@@ -347,6 +360,22 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
             let info = NSMenuItem(title: "\(snap.storageName): \(Format.storage(snap.storageUsed)) of \(Format.storage(snap.storageTotal)) used (\(Format.storage(snap.storageFree)) free)",
                                   action: nil, keyEquivalent: "")
             info.image = NSImage(systemSymbolName: "internaldrive", accessibilityDescription: "Storage")
+            info.isEnabled = false
+            menu.addItem(info)
+        }
+        if let b = snap.battery {
+            let info = NSMenuItem(title: "Battery: \(Format.percent(b.charge)) · Health \(Format.percent(b.health)) (\(b.condition)) · \(b.cycleCount) cycles",
+                                  action: nil, keyEquivalent: "")
+            info.image = NSImage(systemSymbolName: b.isCharging ? "battery.100.bolt" : "battery.75", accessibilityDescription: "Battery")
+            info.isEnabled = false
+            menu.addItem(info)
+        }
+        if let t = snap.thermals, let cpu = t.cpu {
+            var title = String(format: "Thermals: CPU %.0f °C", cpu)
+            if let g = t.gpu { title += String(format: " · GPU %.0f °C", g) }
+            if let fan = t.fans.first { title += fan < 50 ? " · Fan off" : " · Fan \(fan.formatted()) rpm" }
+            let info = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            info.image = NSImage(systemSymbolName: "thermometer.medium", accessibilityDescription: "Thermals")
             info.isEnabled = false
             menu.addItem(info)
         }
