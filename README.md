@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/icon-512.png" width="128" height="128" alt="Pawformance app icon: a cat sprinting over a CPU meter">
+  <img src="https://dudo50.github.io/pawformance/assets/icon-512.png?v=e67cbeda" width="128" height="128" alt="Pawformance app icon: a cat sprinting over a CPU meter">
 </p>
 
 <h1 align="center">Pawformance</h1>
@@ -28,7 +28,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/hero.gif" width="860" alt="Pawformance in the macOS menu bar: a cat, dog, cheetah, fox, wolf, bunny and corgi run faster as CPU load rises, then the cat naps when the Mac is idle">
+  <img src="https://dudo50.github.io/pawformance/assets/hero.gif?v=4e2e0e81" width="860" alt="Pawformance in the macOS menu bar: a cat, dog, cheetah, fox, wolf, bunny and corgi run faster as CPU load rises, then the cat naps when the Mac is idle">
 </p>
 
 Pawformance is a **macOS menu bar app that shows your CPU usage as a running animal**. The busier your Mac, the faster your pet runs. When your Mac idles, it curls up for a nap. It's lightweight, private, and written natively in Swift, with nine original animals drawn entirely from code.
@@ -58,7 +58,7 @@ Pawformance is a **macOS menu bar app that shows your CPU usage as a running ani
 ## 🐾 Meet the pack
 
 <p align="center">
-  <img src="docs/assets/pack.gif" width="860" alt="All nine Pawformance runners running at once: cat, dog, corgi, fox, wolf, bunny, horse, cheetah and hamster">
+  <img src="https://dudo50.github.io/pawformance/assets/pack.gif?v=dd9ae655" width="860" alt="All nine Pawformance runners running at once: cat, dog, corgi, fox, wolf, bunny, horse, cheetah and hamster">
 </p>
 
 | Runner | Gait | Personality |
@@ -78,8 +78,8 @@ Pawformance is a **macOS menu bar app that shows your CPU usage as a running ani
 ## 📸 Screenshots
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshot-dark.png">
-  <img src="docs/assets/screenshot-light.png" alt="Pawformance popover: the Stats tab with CPU, GPU, memory, network, storage, battery health and thermals; the Pack tab to choose an animal; and the Settings tab">
+  <source media="(prefers-color-scheme: dark)" srcset="https://dudo50.github.io/pawformance/assets/screenshot-dark.png?v=192fb916">
+  <img src="https://dudo50.github.io/pawformance/assets/screenshot-light.png?v=e233702a" alt="Pawformance popover: the Stats tab with CPU, GPU, memory, network, storage, battery health and thermals; the Pack tab to choose an animal; and the Settings tab">
 </picture>
 
 ## 📦 Install
