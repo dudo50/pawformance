@@ -4,6 +4,8 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-11-29
+
 ### Added
 - 🐺 **Wolf**: long legs, a deep chest, a thick ruff and a low bushy tail. It has a quirk of its own. (#5)
 
@@ -13,7 +15,7 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 - The README features list is shorter and grouped.
 - 🐕 The dog is now a German Shepherd: big upright ears, long wedge muzzle, sloping topline, angulated hind legs and a low saber tail.
 - Quirks stay a surprise: the Pack tab, the ⓘ next to Tricks & quirks and the right-click menu no longer list what each animal does.
-- The Pack tab keeps just the "Add yours" tile for contributing an animal.
+- The Pack tab shows the animals in a 3×3 grid with a single, slim "Add yours" button below.
 - README and website: removed the comparison section; the docs stand on their own.
 
 ## [1.4.0] - 2026-11-29
@@ -78,7 +80,8 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 - Low Power Mode, Reduce Motion and display-sleep awareness. About 1% CPU at full sprint.
 - Universal binary (Apple silicon + Intel), macOS 13+.
 
-[Unreleased]: https://github.com/dudo50/pawformance/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/dudo50/pawformance/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/dudo50/pawformance/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/dudo50/pawformance/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/dudo50/pawformance/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/dudo50/pawformance/compare/v1.1.0...v1.2.0
