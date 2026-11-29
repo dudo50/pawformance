@@ -32,12 +32,12 @@ Project layout:
 1. **Add an entry** to `Sources/PawKit/Species.swift`. Start by copying the animal closest to yours:
 
    ```swift
-   static let wolf = Species(id: "wolf", name: "Wolf", emoji: "🐺", blurb: "Runs with the pack.") {
-       $0.bodyLength = 10; $0.hipRadius = 2.3; $0.chestRadius = 2.8
-       $0.frontUpper = 3.3; $0.frontLower = 3.1; $0.hindUpper = 3.5; $0.hindLower = 3.1
-       $0.headRadius = 2.2; $0.snoutLength = 2.4; $0.snoutRadius = 0.85
-       $0.ears = .pointed(size: 2.4, width: 0.8, tilt: 0.2)
-       $0.tail = .bushy(length: 7, width: 1.0, lift: 0.1)
+   static let otter = Species(id: "otter", name: "Otter", emoji: "🦦", blurb: "Built for splashing.") {
+       $0.bodyLength = 10; $0.hipRadius = 2.2; $0.chestRadius = 2.3
+       $0.frontUpper = 2.0; $0.frontLower = 1.8; $0.hindUpper = 2.2; $0.hindLower = 1.9
+       $0.headRadius = 1.9; $0.snoutLength = 0.8; $0.snoutRadius = 0.8
+       $0.ears = .round(radius: 0.5)
+       $0.tail = .wag(length: 6, width: 0.9, angle: .pi + 0.1)
    }
    ```
 
@@ -54,15 +54,15 @@ Project layout:
    - `spineFlex`, `pitchAmp`, `suspension`: how bouncy the stride is
    - `frontSwing` / `hindSwing`: how far the legs reach
    - `ears`: `.pointed`, `.floppy`, `.long`, `.round` or `.none`
-   - `tail`: `.whip`, `.wag`, `.bushy`, `.pom`, `.flowing` or `.none`
-   - `napsStanding`: for animals that sleep on their feet
+   - `tail`: `.whip`, `.wag`, `.bushy`, `.pom`, `.flowing`, `.saber` or `.none`
+   - `furTufts`, `ruff`, `innerEars`, `mouthLine`: fur and face detail (see the fox and wolf)
    - `bellyTuck`, `backLine`, `archAmount`: body shape (greyhound tuck, round back, arching stride)
    - `cheeks`, `jaw`: head shape (cats and hamsters have cheeks, dogs and horses have jaws)
    - `hindPaw`: big feet (bunnies), and `spots` for a spotted coat
    - `tricks`: two or three quirky moves, e.g. `[.pounce, .leap, .spin]` (the first is the signature move)
    - `napStyle`: `.loaf`, `.tailWrap`, `.curl`, `.sploot`, `.chinDown`, `.standing` or `.ball`
    - `turboAt`, `paceBoost`, `pantsWhenFast`, `wheelRadius`: running quirks
-   - `quirk`: one friendly line describing all of the above (shown in the app)
+   - `quirk`: one line describing all of the above, for reviewers (the app keeps quirks a surprise)
 
    See every move of every animal with `swift run pawformance-assets tricks /tmp && open /tmp/tricks.png`.
 
@@ -78,7 +78,7 @@ Need a new gait (a penguin waddle, a bird flapping) or a new ear or tail style? 
 - **Original art only.** Animals are drawn procedurally. Please don't contribute sprites copied from other apps or games.
 - **No tracking, no network calls.**
 - Match the existing style (Swift API Design Guidelines, 4-space indent) and keep pull requests focused.
-- Use clear commit messages, for example `Add wolf runner` or `Fix nap pose clipping for hamster`.
+- Use clear commit messages, for example `Add otter runner` or `Fix nap pose clipping for hamster`.
 
 ## Reporting bugs
 

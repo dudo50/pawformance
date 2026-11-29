@@ -108,6 +108,41 @@ enum Geo {
         return path
     }
 
+    /// A fringe of fur along `edge`: curved clumps leaning towards the end of the edge, pointing
+    /// away from `centre`, closed by a strip `inset` deep on the inner side so it fuses with the body.
+    /// `depth(i)` is the length of clump i.
+    static func fringe(_ edge: [CGPoint], away centre: CGPoint, inset: CGFloat, depth: (Int) -> CGFloat) -> CGPath {
+        let path = CGMutablePath()
+        guard edge.count >= 2 else { return path }
+        func normal(_ i: Int) -> CGPoint {
+            let d = unit(edge[min(edge.count - 1, i + 1)] - edge[max(0, i - 1)])
+            var n = CGPoint(x: -d.y, y: d.x)
+            let mid = edge[i] - centre
+            if n.x * mid.x + n.y * mid.y < 0 { n = n * -1 }
+            return n
+        }
+        path.move(to: edge[0])
+        for i in 0..<(edge.count - 1) {
+            let a = edge[i], b = edge[i + 1], n = (normal(i) + normal(i + 1)) * 0.5, h = depth(i)
+            let tip = a + (b - a) * 0.88 + n * h
+            path.addQuadCurve(to: tip, control: a + (b - a) * 0.42 + n * (h * 0.8))
+            path.addQuadCurve(to: b, control: a + (b - a) * 0.97 + n * (h * 0.22))
+        }
+        for i in stride(from: edge.count - 1, through: 0, by: -1) {
+            path.addLine(to: edge[i] - normal(i) * inset)
+        }
+        path.closeSubpath()
+        return path
+    }
+
+    /// Pseudo-random but repeatable variation in [lo, hi] for clump `i`, so fur looks hand-drawn.
+    static func jitter(_ i: Int, _ lo: CGFloat, _ hi: CGFloat) -> CGFloat {
+        let pattern: [CGFloat] = [0.55, 0.15, 0.9, 0.4, 0.75, 0.05, 0.6, 1.0, 0.3, 0.8]
+        return lo + (hi - lo) * pattern[((i % pattern.count) + pattern.count) % pattern.count]
+    }
+
+    static func unit(_ p: CGPoint) -> CGPoint { let l = max(0.0001, p.length); return p * (1 / l) }
+
     /// A rounded stroke along a polyline, returned as a fill path.
     static func stroke(_ pts: [CGPoint], width: CGFloat) -> CGPath {
         let p = CGMutablePath()

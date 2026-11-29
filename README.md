@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>A menu bar pet that runs as fast as your Mac works.</b><br>
-  Cats, dogs, foxes, bunnies and more sprint across your macOS menu bar at the speed of your CPU, GPU, memory, network or disk.<br>
+  Cats, dogs, foxes, wolves, bunnies and more sprint across your macOS menu bar at the speed of your CPU, GPU, memory, network or disk.<br>
   <b>Completely free and open source.</b> No ads, no in-app purchases, no subscriptions, no accounts, no tracking.
 </p>
 
@@ -28,32 +28,37 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/hero.gif" width="860" alt="Pawformance in the macOS menu bar: a cat, dog, cheetah, fox, bunny and corgi run faster as CPU load rises, then the cat naps when the Mac is idle">
+  <img src="docs/assets/hero.gif" width="860" alt="Pawformance in the macOS menu bar: a cat, dog, cheetah, fox, wolf, bunny and corgi run faster as CPU load rises, then the cat naps when the Mac is idle">
 </p>
 
-Pawformance is a **macOS menu bar app that shows your CPU usage as a running animal**. The busier your Mac, the faster your pet runs. When your Mac idles, it curls up for a nap. It's lightweight, private, and written natively in Swift, with eight original animals drawn entirely from code.
+Pawformance is a **macOS menu bar app that shows your CPU usage as a running animal**. The busier your Mac, the faster your pet runs. When your Mac idles, it curls up for a nap. It's lightweight, private, and written natively in Swift, with nine original animals drawn entirely from code.
 
 ## ✨ Features
 
-- 🐾 **Eight animals, three gaits.** Cat, Dog, Corgi, Fox, Bunny, Horse, Cheetah and Hamster. Each gallops, hops or trots with its own build.
-- 🎭 **A personality of its own.** Every animal has a few surprises up its sleeve. Keep an eye on it.
-- ⚡ **Speed follows what you care about:** CPU, GPU, memory, network or disk throughput.
-- 💤 **Naps when idle.** When your Mac goes quiet, your pet curls up for a nap with floating z's.
-- 💨 **Speed lines at heavy load**, plus optional **heat colors** (green → orange → red).
-- 📊 **A real system monitor in the popover:** live sparklines, per-core CPU bars, GPU utilization, memory used and total, network up/down, thermal state and uptime.
-- 🔋 **Battery health:** charge, time left, Apple's own *Maximum Capacity* and *Condition* (the same numbers as System Settings), cycle count against the rated cycles, temperature and live power draw.
-- 🌡️ **Thermals:** CPU temperature with history, hottest sensor, GPU and SSD temperatures, fan speed and thermal pressure (throttling). Works on Apple silicon (M1 through the latest chips) and Intel Macs.
-- 💾 **Storage at a glance:** startup disk capacity used and free (matching Finder, purgeable space included), a capacity bar that turns red when you're low on space, and live disk read/write activity.
-- 🪶 **Featherlight.** About **1% CPU while sprinting** and under 20 MB of memory (measured on Apple silicon). Frames are rasterized once and swapped in a Core Animation layer. Nothing is redrawn or re-laid out per frame.
-- 🔋 **Energy-aware.** Choose Saver, Balanced or Smooth frame caps. Low Power Mode and Reduce Motion are respected automatically, and the animation stops completely while the display sleeps.
-- 🌗 **Crisp everywhere.** Vector-drawn, so it's sharp on any display and matches light and dark menu bars.
-- 🖱️ **Right-click** for a quick menu to switch animals or metrics. Run left or right, show or hide the percentage, launch at login.
-- 🔒 **Private by design.** No network requests, no analytics, no accounts.
+**🐾 A pet with a personality**
+
+- **Nine animals, three gaits.** Cat, dog, corgi, fox, wolf, bunny, horse, cheetah and hamster, each with its own build and stride.
+- **Runs on the load you pick:** CPU, GPU, memory, network or disk. Speed lines at full tilt, optional heat colors.
+- **Naps when your Mac is idle**, and has a few surprises up its sleeve. Keep an eye on it.
+
+**📊 A real system monitor** (click the pet)
+
+- **Live stats:** sparklines, per-core CPU, GPU, memory, network up/down and uptime.
+- **Battery health:** Apple's own *Maximum Capacity* and *Condition*, cycle count, temperature and power draw.
+- **Thermals:** CPU, GPU and SSD temperatures, fan speed and throttling, on Apple silicon and Intel.
+- **Storage:** used and free (matching Finder), plus live disk read/write.
+
+**🪶 Light, crisp and private**
+
+- **About 1% CPU** and under 20 MB of memory. Honors Low Power Mode and Reduce Motion, and rests while the display sleeps.
+- **Vector-drawn**, sharp on any display and in light or dark menu bars.
+- **Right-click** to switch animals or metrics, change direction, or launch at login.
+- **No network requests**, no analytics, no accounts.
 
 ## 🐾 Meet the pack
 
 <p align="center">
-  <img src="docs/assets/pack.gif" width="860" alt="All eight Pawformance runners running at once: cat, dog, corgi, fox, bunny, horse, cheetah and hamster">
+  <img src="docs/assets/pack.gif" width="860" alt="All nine Pawformance runners running at once: cat, dog, corgi, fox, wolf, bunny, horse, cheetah and hamster">
 </p>
 
 | Runner | Gait | Personality |
@@ -62,6 +67,7 @@ Pawformance is a **macOS menu bar app that shows your CPU usage as a running ani
 | 🐕 Dog | gallop | A loyal German Shepherd: ears up, tail out, all heart. |
 | 🐶 Corgi | gallop | Tiny legs. Maximum effort. |
 | 🦊 Fox | gallop | Quick, brown, and very fluffy. |
+| 🐺 Wolf | gallop | Leader of the pack. Built for the long run. |
 | 🐇 Bunny | hop | Hops harder the more you compile. |
 | 🐎 Horse | gallop | Full gallop when the fans spin up. |
 | 🐆 Cheetah | gallop | For when your CPU hits 100%. |
@@ -101,7 +107,7 @@ Requires macOS 13 Ventura or later. Universal binary for Apple silicon and Intel
 
 ## ⚙️ How it works
 
-Pawformance reads the same kernel counters Activity Monitor uses (`host_processor_info`, `host_statistics64`, IOKit accelerator and block-storage statistics, and interface byte counters) once per second. Disk capacity is checked every 15 seconds. It maps the chosen load onto a stride rate: a gentle trot at idle, a full sprint at 100%.
+Pawformance reads the same kernel counters Activity Monitor uses (`host_processor_info`, `host_statistics64`, IOKit accelerator and block-storage statistics, and interface byte counters) once per second. Disk capacity is checked once a minute. It maps the chosen load onto a stride rate: a gentle trot at idle, a full sprint at 100%.
 
 The animals aren't sprite sheets. Each one is a set of proportions (body length, leg segments, ear and tail style) fed to a small **procedural animation rig**:
 

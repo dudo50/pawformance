@@ -73,6 +73,7 @@ extension Species.Trick {
         case .buck: return "Buck"
         case .periscope: return "Periscope"
         case .cheeks: return "Stuff Cheeks"
+        case .howl: return "Howl"
         }
     }
 
@@ -91,6 +92,7 @@ extension Species.Trick {
         case .buck: return "Weight on the front, hind hooves kicked up high."
         case .periscope: return "Stands up tall on its hind legs to look around."
         case .cheeks: return "Sits up and stuffs its cheeks."
+        case .howl: return "Sits back, muzzle to the sky, and howls."
         }
     }
 }

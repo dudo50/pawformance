@@ -76,7 +76,7 @@ public final class RunnerSprite {
         }
         // One fit for all tricks, so the animal stays the same size whichever it does.
         let rawTrick = rawTricks.values.flatMap { $0 }
-        let trickBox = rawTrick.reduce(CGRect.null) { $0.union($1.bounds.applying(fit)) }
+        let trickBox = rawTrick.reduce(CGRect.null) { $0.union($1.extent.applying(fit)) }
         var trickFit = fit
         if !trickBox.isNull {
             let maxW = Self.canvas.width - 0.6, maxH = Self.canvas.height - ground - top
@@ -157,6 +157,8 @@ public final class RunnerSprite {
             ctx.setAlpha(1)
         }
         paint(frame.solid, alpha: 1)
+        ctx.setFillColor(opaque)
+        for p in frame.fur { ctx.addPath(p); ctx.fillPath() }
 
         ctx.setBlendMode(.clear)
         for p in frame.holes { ctx.addPath(p); ctx.fillPath() }

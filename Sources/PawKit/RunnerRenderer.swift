@@ -13,18 +13,23 @@ public struct SpriteFrame {
     public var accents: [CGPath] = []
     /// Crisp, faint props that must not be smoothed (the hamster wheel's thin spokes).
     public var props: [CGPath] = []
+    /// Fine opaque details drawn crisp over the smoothed body (fur tufts), so smoothing can't melt them.
+    public var fur: [CGPath] = []
     /// Top of the head, used to place decorations.
     public var anchor: CGPoint = .zero
 
     public var bounds: CGRect {
-        (solid + faint + props).reduce(CGRect.null) { $0.union($1.boundingBoxOfPath) }
+        (solid + faint + props + fur).reduce(CGRect.null) { $0.union($1.boundingBoxOfPath) }
     }
+
+    /// Bounds including decorations (a howl's sound waves).
+    public var extent: CGRect { accents.reduce(bounds) { $0.union($1.boundingBoxOfPath) } }
 
     func transformed(_ t: CGAffineTransform) -> SpriteFrame {
         var t = t
         func map(_ ps: [CGPath]) -> [CGPath] { ps.compactMap { $0.copy(using: &t) } }
         return SpriteFrame(solid: map(solid), faint: map(faint), holes: map(holes), accents: map(accents),
-                           props: map(props), anchor: anchor.applying(t))
+                           props: map(props), fur: map(fur), anchor: anchor.applying(t))
     }
 }
 
@@ -62,6 +67,8 @@ public enum RunnerRenderer {
         var wheelAngle: CGFloat = 0
         /// Rotation of the animal around the wheel hub (hamster loop-the-loop).
         var spin: CGFloat = 0
+        /// Howling intensity: sound waves rise from the muzzle.
+        var howl: CGFloat = 0
     }
 
     // MARK: Run cycle
@@ -132,7 +139,8 @@ public enum RunnerRenderer {
         }
 
         let farShapes = [frontLeg(p.frontFar), hindLeg(p.hindFar)].map { legShapes($0, s) }
-        let nearShapes = [frontLeg(p.frontNear), hindLeg(p.hindNear)].map { legShapes($0, s) }
+        let nearHind = hindLeg(p.hindNear)
+        let nearShapes = [frontLeg(p.frontNear), nearHind].map { legShapes($0, s) }
 
         var f = SpriteFrame()
         f.faint += farShapes.flatMap { $0 }
@@ -151,7 +159,11 @@ public enum RunnerRenderer {
         if s.spots { addSpots(to: &f, s, hip: hip, length: p.length, pitch: p.pitch, arch: p.arch) }
         f.solid += nearShapes.flatMap { $0 }
         addHead(to: &f, s, headC: headC, headAngle: p.headAngle, neckBase: neckBase, neckDir: p.neckDir,
-                t: p.earT, asleep: p.asleep, tongue: p.tongue, cheeksBoost: p.cheeksBoost, inSilhouette: true)
+                t: p.earT, asleep: p.asleep, tongue: p.tongue, cheeksBoost: p.cheeksBoost, inSilhouette: true,
+                howl: p.howl)
+        if s.furTufts > 0 || s.ruff > 0 {
+            addCoat(to: &f, s, hip: hip, length: p.length, pitch: p.pitch, neckBase: neckBase, headC: headC, thigh: nearHind)
+        }
         f.anchor = headC + CGPoint(x: -s.headRadius * 0.3, y: s.headRadius)
 
         // Pin the lowest paw to the ground and add airtime; never dip below the ground.
@@ -164,6 +176,44 @@ public enum RunnerRenderer {
         }
         if s.wheelRadius > 0 { out = inWheel(out, s, angle: p.wheelAngle, spin: p.spin) }
         return out
+    }
+
+    /// Fur detail for long-coated animals: a fluffy chest, a ruff down the throat and along the
+    /// crest, and "britches" on the back of the near thigh. Drawn crisp over the smoothed body.
+    private static func addCoat(to f: inout SpriteFrame, _ s: Species, hip: CGPoint, length L: CGFloat, pitch: CGFloat,
+                                neckBase: CGPoint, headC: CGPoint, thigh: Leg) {
+        let rc = s.chestRadius, k = s.furTufts
+        let fwd = Geo.polar(pitch), up = Geo.polar(pitch + .pi / 2)
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { hip + fwd * x + up * y }
+        let middle = p(L * 0.5, 0)
+        if k > 0 {
+            // Chest: fur falling off the breastbone, combed down and back.
+            let chest = [p(L + rc * 0.86, -rc * 0.3), p(L + rc * 0.5, -rc * 0.84), p(L + rc * 0.0, -rc * 1.02),
+                         p(L - rc * 0.5, -rc * 0.96)]
+            f.fur.append(Geo.fringe(chest, away: middle, inset: rc * 0.3) { Geo.jitter($0 + 3, 0.3, 0.42) * rc * k })
+            // Britches: long hair on the back of the thigh.
+            let d = Geo.unit(thigh.knee - thigh.root), back = CGPoint(x: d.y, y: -d.x)
+            let thighEdge = [CGFloat(0.0), 0.3, 0.6].enumerated().map { i, u in
+                thigh.root + (thigh.knee - thigh.root) * u + back * (s.legTop * [1.65, 1.3, 0.75][i])
+            }
+            f.fur.append(Geo.fringe(thighEdge, away: thigh.root + (thigh.knee - thigh.root) * 0.3, inset: s.legTop * 0.4) {
+                Geo.jitter($0 + 1, 0.55, 0.8) * s.legTop * k
+            })
+        }
+        if s.ruff > 0 {
+            // A ruff of longer hair: down the throat towards the chest, and back along the crest.
+            let toHead = headC - neckBase, nl = max(0.001, toHead.length)
+            let dir = toHead * (1 / nl), perp = CGPoint(x: -dir.y, y: dir.x)
+            let rootW = max(s.neckWidth * 1.1, rc * 0.72), topW = s.neckWidth * 0.85
+            func w(_ u: CGFloat) -> CGFloat { rootW + (topW - rootW) * u }
+            let axis = neckBase + dir * (nl * 0.5)
+            let throat = [CGFloat(0.9), 0.6, 0.3, 0.02].map { u in neckBase + dir * (nl * u) - perp * (w(u) * 0.92) }
+            f.fur.append(Geo.fringe(throat, away: axis, inset: rootW * 0.3) { Geo.jitter($0, 0.3, 0.5) * rootW * s.ruff })
+            let crest = [CGFloat(0.8), 0.45, 0.1].map { u in
+                neckBase + dir * (nl * u) + perp * (w(u) * (1 + s.crest * 4 * u * (1 - u)) * 0.95)
+            }
+            f.fur.append(Geo.fringe(crest, away: axis, inset: rootW * 0.25) { Geo.jitter($0 + 5, 0.14, 0.24) * rootW * s.ruff })
+        }
     }
 
     /// A leg: muscle at the top (haunch or shoulder), two tapered segments, a shaped paw.
@@ -334,6 +384,7 @@ public enum RunnerRenderer {
         case .buck: return build(s, buck(s, t))
         case .periscope: return build(s, periscope(s, t))
         case .cheeks: return build(s, cheeks(s, t))
+        case .howl: return build(s, howl(s, t))
         case .loop:
             var p = runPose(s, t: (t * 5).truncatingRemainder(dividingBy: 1))
             p.spin = -tau * ease(t)          // carried clockwise all the way around
@@ -360,6 +411,7 @@ public enum RunnerRenderer {
         case .buck: return 1.6
         case .periscope: return 2.2
         case .cheeks: return 2.0
+        case .howl: return 2.6
         }
     }
 
@@ -447,6 +499,22 @@ public enum RunnerRenderer {
         p.headAngle = 0.1 * r + 0.18 * sin(tau * t * 1.5) * r
         p.earT = t * 2
         p.tailT = t
+        return p
+    }
+
+    /// Sits back on its haunches, points its muzzle at the sky and howls.
+    static func howl(_ s: Species, _ t: CGFloat) -> Pose {
+        var p = stand(s)
+        let r = ease(seg(t, 0, 0.2)) * (1 - ease(seg(t, 0.84, 1)))
+        let song = ease(seg(t, 0.24, 0.36)) * (1 - ease(seg(t, 0.74, 0.84)))
+        p.pitch = s.stanceTilt + 0.62 * r
+        p.hindNear = LegPose(theta: 0.55 * r, flex: 0.95 * r); p.hindFar = LegPose(theta: 0.5 * r, flex: r)
+        p.frontNear = LegPose(theta: -0.06 * r); p.frontFar = LegPose(theta: 0.04 * r)
+        p.neckDir = s.neckAngle + 0.45 * r
+        p.headAngle = 0.25 * r + 0.55 * song + 0.04 * sin(tau * t * 7) * song
+        p.howl = song
+        p.tailT = t * 0.4
+        p.earT = t
         return p
     }
 
@@ -715,7 +783,7 @@ public enum RunnerRenderer {
 
     private static func addHead(to f: inout SpriteFrame, _ s: Species, headC: CGPoint, headAngle: CGFloat,
                                 neckBase: CGPoint, neckDir: CGFloat, t: CGFloat, asleep: Bool, tongue: Bool,
-                                cheeksBoost: CGFloat = 0, inSilhouette: Bool = false) {
+                                cheeksBoost: CGFloat = 0, inSilhouette: Bool = false, howl: CGFloat = 0) {
         let R = s.headRadius
         func head(_ p: CGPoint) -> CGPoint { headC + p.rotated(headAngle) }
 
@@ -729,6 +797,12 @@ public enum RunnerRenderer {
                 let apex = head(Geo.polar(base + tilt + twitch, R + size))
                 let ear = Geo.leaf(head(Geo.polar(a, R * 0.78)), apex, head(Geo.polar(b, R * 0.78)), bulge: 0.12, tip: 0.12)
                 if isFar { f.faint.append(ear) } else { f.solid.append(ear) }
+                if s.innerEars && !isFar {
+                    // The inner ear: a fine fold line up the front of the ear.
+                    let from = head(Geo.polar(base + width * 0.12, R * 1.05))
+                    let to = head(Geo.polar(base + tilt + twitch + width * 0.04, R + size * 0.62))
+                    f.holes.append(Geo.stroke([from, from + (to - from) * 0.55 + Geo.polar(headAngle + base + 1.2, width * 0.12), to], width: width * 0.16))
+                }
             }
         case let .floppy(length, width):
             let root = head(Geo.polar(2.35, R * 0.5))
@@ -798,12 +872,32 @@ public enum RunnerRenderer {
             f.solid += Geo.tube(pts, (0...steps).map { 0.42 + 0.18 * sin(.pi * CGFloat($0) / CGFloat(steps)) })
         }
 
+        if s.ruff > 0 {
+            // Cheek ruff: fur flaring back from the jaw towards the neck.
+            let cheek = [CGPoint(x: 0.15, y: -0.92), CGPoint(x: -0.3, y: -0.88), CGPoint(x: -0.68, y: -0.66)].map(local)
+            f.fur.append(Geo.fringe(cheek, away: headC, inset: R * 0.25) { Geo.jitter($0 + 2, 0.24, 0.36) * R * s.ruff })
+        }
+        if !s.mouthLine.isEmpty {
+            f.holes.append(Geo.stroke(s.mouthLine.map(local), width: R * 0.085))
+        }
+        if howl > 0 {
+            // Sound waves rolling off the muzzle, one after another.
+            let nose = local(s.headShape.max { $0.x < $1.x } ?? CGPoint(x: 1, y: 0))
+            for i in 0..<2 {
+                let phase = (t * 3 + CGFloat(i) * 0.5).truncatingRemainder(dividingBy: 1)
+                let r = R * (0.45 + 1.1 * phase)
+                let arc = (0...6).map { j in nose + Geo.polar(tilt - 0.55 + 1.1 * CGFloat(j) / 6, r) }
+                f.accents.append(Geo.stroke(arc, width: 0.42 * howl * (1 - 0.5 * phase)))
+            }
+        }
+
         // Eye: an almond cut-out, or a sleepy slit.
         let eye = local(s.eyeAt)
         if asleep {
             f.holes.append(Geo.stroke([eye + CGPoint(x: -0.5, y: 0.08), eye + CGPoint(x: 0, y: -0.12), eye + CGPoint(x: 0.5, y: 0.08)], width: 0.26))
         } else {
-            f.holes.append(Geo.ellipse(eye, rx: s.eyeRadius * 1.15, ry: s.eyeRadius * 0.9, angle: tilt + 0.25))
+            let rx = s.eyeRadius * 1.15
+            f.holes.append(Geo.ellipse(eye, rx: rx, ry: rx * s.eyeAspect, angle: tilt + s.eyeSlant))
         }
     }
 
@@ -837,8 +931,31 @@ public enum RunnerRenderer {
                 }
                 return .pi - lift + 0.35 * u + pitch + 0.18 * sin(tau * t - u * 2.5)
             }
-            f.solid += Geo.tube(pts, radii { width * (0.4 + 0.95 * pow(sin(.pi * min(1, $0 * 1.05)), 0.7)) + 0.12 })
-        case let .pom(radius):
+            let r = radii { width * (0.4 + 0.95 * pow(sin(.pi * min(1, $0 * 1.05)), 0.7)) + 0.12 }
+            f.solid += Geo.tube(pts, r)
+            if s.furTufts > 0 {
+                // Guard hairs along both edges, combed towards the tip, ending in a pointed brush.
+                let k = s.furTufts
+                for (side, index) in [(CGFloat(1), [4, 6, 8, 10, 12]), (-1, [3, 5, 7, 9, 11, 12])] {
+                    let edge = index.map { i -> CGPoint in
+                        let d = Geo.unit(pts[min(steps, i + 1)] - pts[i - 1])
+                        return pts[i] + CGPoint(x: -d.y, y: d.x) * (side * r[i] * 0.9)
+                    }
+                    let sharp: CGFloat = side > 0 ? 0.45 : 1
+                    f.fur.append(Geo.fringe(edge, away: pts[steps / 2] - (pts[steps] - pts[0]) * 4, inset: width * 0.4) { i in
+                        (Geo.jitter(i + (side > 0 ? 0 : 4), 0.32, 0.5) * r[index[i + 1]] * k + 0.08) * sharp
+                    })
+                }
+                let d = Geo.unit(pts[steps] - pts[steps - 2]), n = CGPoint(x: -d.y, y: d.x), e = r[steps]
+                let tip = pts[steps] + d * (e * 2.1 * k)
+                let brush = CGMutablePath()
+                brush.move(to: pts[steps] - d * e + n * e)
+                brush.addQuadCurve(to: tip, control: pts[steps] + d * e + n * (e * 0.9))
+                brush.addQuadCurve(to: pts[steps] - d * e - n * e, control: pts[steps] + d * e - n * (e * 0.7))
+                brush.closeSubpath()
+                f.fur.append(brush)
+            }
+                case let .pom(radius):
             // Bounces twice per stride: the corgi butt wiggle.
             let wiggle = asleep ? 0 : 0.35 * sin(tau * t * 2)
             let c = base + CGPoint(x: -radius * 0.2, y: radius * 0.35 + wiggle)

@@ -232,15 +232,16 @@ enum Assets {
         // The parade
         let ground: CGFloat = 118
         bmp.fill(.hex(0xFFFFFF, 0.14), CGRect(x: 60, y: ground, width: 1160, height: 2))
-        let pick: [(Species, Int)] = [(.horse, 2), (.dog, 7), (.fox, 4), (.cat, 9), (.bunny, 3), (.corgi, 6), (.cheetah, 1), (.hamster, 5)]
-        let w: CGFloat = 145
+        let pick: [(Species, Int)] = [(.horse, 2), (.wolf, 8), (.dog, 7), (.fox, 4), (.cat, 9), (.bunny, 3), (.corgi, 6),
+                                      (.cheetah, 1), (.hamster, 5)]
+        let w: CGFloat = 1160 / CGFloat(pick.count)
         for (i, (s, f)) in pick.enumerated() {
             let sprite = RunnerSprite(species: s)
             let rect = CGRect(x: 60 + CGFloat(i) * w, y: ground - 2, width: w, height: w * RunnerSprite.canvas.height / RunnerSprite.canvas.width)
-            let color: CGColor = i == 3 ? coral : .hex(0xFFFFFF, 0.92)
+            let color: CGColor = s.id == Species.cat.id ? coral : .hex(0xFFFFFF, 0.92)
             RunnerSprite.draw(sprite.run[f], in: ctx, rect: rect, color: color, faintAlpha: 0.4)
         }
-        bmp.text("Free & open source     8 animals with quirks     CPU · GPU · Memory · Battery · Thermals", at: CGPoint(x: 640, y: 40),
+        bmp.text("Free & open source     \(Species.all.count) animals with quirks     CPU · GPU · Memory · Battery · Thermals", at: CGPoint(x: 640, y: 40),
                  size: 22, weight: .semibold, color: NSColor(white: 1, alpha: 0.6), align: .center)
         bmp.savePNG(url)
     }
@@ -271,6 +272,7 @@ enum Assets {
             Scene(species: .dog, metric: "CPU", from: 0.42, to: 0.74),
             Scene(species: .cheetah, metric: "CPU", from: 0.86, to: 1.0),
             Scene(species: .fox, metric: "GPU", from: 0.7, to: 0.55),
+            Scene(species: .wolf, metric: "Memory", from: 0.55, to: 0.68),
             Scene(species: .bunny, metric: "Network", from: 0.5, to: 0.32),
             Scene(species: .corgi, metric: "Disk", from: 0.48, to: 0.66),
             Scene(species: .cat, metric: "CPU", from: 0.03, to: 0.02),
@@ -354,8 +356,8 @@ enum Assets {
     // MARK: - Pack GIF: everyone running at once
 
     static func pack(to url: URL) {
-        let cols = 4, rows = 2
-        let cellW: CGFloat = 230, cellH: CGFloat = 150, pad: CGFloat = 14
+        let cols = 5, rows = (Species.all.count + cols - 1) / cols
+        let cellW: CGFloat = 200, cellH: CGFloat = 140, pad: CGFloat = 14
         let W = Int(CGFloat(cols) * cellW + pad * CGFloat(cols + 1))
         let H = Int(CGFloat(rows) * cellH + pad * CGFloat(rows + 1))
         let bmp = Bitmap(W, H)
@@ -367,7 +369,7 @@ enum Assets {
             bmp.fill(night)
             for (i, sprite) in sprites.enumerated() {
                 let c = i % cols, r = i / cols
-                let x = pad + CGFloat(c) * (cellW + pad)
+                let x = cellX(c, row: r, cols: cols, count: sprites.count, cellW: cellW, pad: pad)
                 let y = CGFloat(H) - pad - CGFloat(r + 1) * cellH - CGFloat(r) * pad
                 let cell = CGRect(x: x, y: y, width: cellW, height: cellH)
                 bmp.ctx.addPath(CGPath(roundedRect: cell, cornerWidth: 16, cornerHeight: 16, transform: nil))
@@ -387,17 +389,23 @@ enum Assets {
     static let trickNames: [Species.Trick: String] = [
         .zoomies: "zoomies!", .playBow: "play bow", .pounce: "mouse pounce", .binky: "binky", .rear: "rearing up",
         .loop: "loop-the-loop", .stretch: "big stretch", .leap: "flying leap", .spin: "chasing its tail", .buck: "bucking",
-        .periscope: "periscope", .cheeks: "stuffing cheeks",
+        .periscope: "periscope", .cheeks: "stuffing cheeks", .howl: "howling",
     ]
     static let napNames: [Species.NapStyle: String] = [
         .loaf: "loaf", .tailWrap: "tail-wrapped loaf", .curl: "curled in its tail", .sploot: "sploot",
         .chinDown: "chin on paws", .standing: "dozing standing up", .ball: "ball in the wheel",
     ]
 
-    /// A 4×2 grid of dark cards, each animal drawn by `frame(species, sprite, time)`.
+    /// Left edge of grid cell `c` in row `row`; a short last row is centred.
+    static func cellX(_ c: Int, row: Int, cols: Int, count: Int, cellW: CGFloat, pad: CGFloat) -> CGFloat {
+        let inRow = min(cols, count - row * cols)
+        return pad + CGFloat(c) * (cellW + pad) + CGFloat(cols - inRow) * (cellW + pad) / 2
+    }
+
+    /// A grid of dark cards, five across, each animal drawn by `frame(species, sprite, time)`.
     private static func grid(to url: URL, seconds: Double, fps: Double, caption: (Species, Double) -> String,
                              frame: (Species, RunnerSprite, Double) -> SpriteFrame) {
-        let cols = 4, rows = 2
+        let cols = 5, rows = (Species.all.count + cols - 1) / cols
         let cellW: CGFloat = 230, cellH: CGFloat = 160, pad: CGFloat = 14
         let W = Int(CGFloat(cols) * cellW + pad * CGFloat(cols + 1))
         let H = Int(CGFloat(rows) * cellH + pad * CGFloat(rows + 1))
@@ -410,7 +418,7 @@ enum Assets {
             bmp.fill(night)
             for (k, sprite) in sprites.enumerated() {
                 let c = k % cols, r = k / cols
-                let x = pad + CGFloat(c) * (cellW + pad)
+                let x = cellX(c, row: r, cols: cols, count: sprites.count, cellW: cellW, pad: pad)
                 let y = CGFloat(H) - pad - CGFloat(r + 1) * cellH - CGFloat(r) * pad
                 bmp.ctx.addPath(CGPath(roundedRect: CGRect(x: x, y: y, width: cellW, height: cellH), cornerWidth: 16, cornerHeight: 16, transform: nil))
                 bmp.ctx.setFillColor(card); bmp.ctx.fillPath()

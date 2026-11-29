@@ -4,7 +4,13 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+- 🐺 **Wolf**: long legs, a deep chest, a thick ruff and a low bushy tail. It has a quirk of its own. (#5)
+
 ### Changed
+- 🦊 The fox is more detailed: a slimmer, leggier build, a brush of a tail with guard hairs and a pointed tip, a fluffy chest and cheek ruff, inner ears, a slanted almond eye and a finer muzzle.
+- Fur detail is drawn crisp on top of the smoothed silhouette, so it survives at menu bar size.
+- The README features list is shorter and grouped.
 - 🐕 The dog is now a German Shepherd: big upright ears, long wedge muzzle, sloping topline, angulated hind legs and a low saber tail.
 - Quirks stay a surprise: the Pack tab, the ⓘ next to Tricks & quirks and the right-click menu no longer list what each animal does.
 - The Pack tab keeps just the "Add yours" tile for contributing an animal.

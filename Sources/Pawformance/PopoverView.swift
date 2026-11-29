@@ -494,21 +494,21 @@ struct PackView: View {
                     .buttonStyle(.plain)
                     .help(s.blurb)
                 }
-                Button { NSWorkspace.shared.open(AppInfo.repo.appendingPathComponent("blob/main/CONTRIBUTING.md")) } label: {
-                    VStack(spacing: 4) {
-                        Image(systemName: "plus").font(.system(size: 22, weight: .medium)).frame(height: 46)
-                        Text("Add yours").font(.caption)
-                    }
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
-                    .overlay(RoundedRectangle(cornerRadius: 10)
-                        .strokeBorder(Color.secondary.opacity(0.45), style: StrokeStyle(lineWidth: 1.2, dash: [4, 3])))
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .help("Design a new runner in about 30 lines of Swift and open a pull request.")
             }
+            Button { NSWorkspace.shared.open(AppInfo.repo.appendingPathComponent("blob/main/CONTRIBUTING.md")) } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "plus").font(.system(size: 12, weight: .semibold))
+                    Text("Add yours").font(.caption)
+                }
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 9)
+                .overlay(RoundedRectangle(cornerRadius: 10)
+                    .strokeBorder(Color.secondary.opacity(0.45), style: StrokeStyle(lineWidth: 1.2, dash: [4, 3])))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("Design a new runner in about 30 lines of Swift and open a pull request.")
         }
     }
 }
