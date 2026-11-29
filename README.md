@@ -36,9 +36,9 @@ Pawformance is a **macOS menu bar app that shows your CPU usage as a running ani
 ## ✨ Features
 
 - 🐾 **Eight animals, three gaits.** Cat, Dog, Corgi, Fox, Bunny, Horse, Cheetah and Hamster. Each gallops, hops or trots with its own build.
-- 🎭 **Every animal has quirks.** Every minute or two your pet does something on its own: the cat gets the zoomies, the fox dives for mice, the bunny binkies, the horse bucks, the dog chases its tail, the hamster loops its wheel. Click it for a trick any time.
+- 🎭 **A personality of its own.** Every animal has a few surprises up its sleeve. Keep an eye on it.
 - ⚡ **Speed follows what you care about:** CPU, GPU, memory, network or disk throughput.
-- 💤 **Naps when idle, each its own way.** A tail-wrapped loaf, a corgi sploot, a fox curled in its tail, a horse dozing on its feet.
+- 💤 **Naps when idle.** When your Mac goes quiet, your pet curls up for a nap with floating z's.
 - 💨 **Speed lines at heavy load**, plus optional **heat colors** (green → orange → red).
 - 📊 **A real system monitor in the popover:** live sparklines, per-core CPU bars, GPU utilization, memory used and total, network up/down, thermal state and uptime.
 - 🔋 **Battery health:** charge, time left, Apple's own *Maximum Capacity* and *Condition* (the same numbers as System Settings), cycle count against the rated cycles, temperature and live power draw.
@@ -47,7 +47,7 @@ Pawformance is a **macOS menu bar app that shows your CPU usage as a running ani
 - 🪶 **Featherlight.** About **1% CPU while sprinting** and under 20 MB of memory (measured on Apple silicon). Frames are rasterized once and swapped in a Core Animation layer. Nothing is redrawn or re-laid out per frame.
 - 🔋 **Energy-aware.** Choose Saver, Balanced or Smooth frame caps. Low Power Mode and Reduce Motion are respected automatically, and the animation stops completely while the display sleeps.
 - 🌗 **Crisp everywhere.** Vector-drawn, so it's sharp on any display and matches light and dark menu bars.
-- 🖱️ **Right-click** for a quick menu: switch animals or metrics, or ask for a trick. Run left or right, show or hide the percentage, launch at login.
+- 🖱️ **Right-click** for a quick menu to switch animals or metrics. Run left or right, show or hide the percentage, launch at login.
 - 🔒 **Private by design.** No network requests, no analytics, no accounts.
 
 ## 🐾 Meet the pack
@@ -56,41 +56,20 @@ Pawformance is a **macOS menu bar app that shows your CPU usage as a running ani
   <img src="docs/assets/pack.gif" width="860" alt="All eight Pawformance runners running at once: cat, dog, corgi, fox, bunny, horse, cheetah and hamster">
 </p>
 
-| Runner | Gait | Quirky moves | Naps |
-| --- | --- | --- | --- |
-| 🐈 Cat | gallop | zoomies, big stretch, flying leap | tail wrapped around its paws |
-| 🐕 Dog | gallop | play bow, chasing its tail, zoomies · pants when running hard | chin on paws, tail thumping |
-| 🐶 Corgi | gallop | frapping zoomies, tail chase, play bow · tiny legs scramble faster | full sploot |
-| 🦊 Fox | gallop | mouse pounce, flying leap, spin | curled up in its tail |
-| 🐇 Bunny | hop | binky, periscope, zoomies | loaf, ear flicking |
-| 🐎 Horse | gallop | rearing up, bucking, gallop burst · long loping strides | dozing standing up |
-| 🐆 Cheetah | gallop | sprint burst, flying leap, stretch · turbo from 60% load | stretched out, tail tip flicking |
-| 🐹 Hamster | trot | loop-the-loop, stuffing cheeks, wild spinning · runs in its wheel | curled in a ball in the wheel |
-
-## 🎭 Every animal has quirks
-
-Every minute or two, while it runs, your pet does something quirky on its own. Want one now? Click your pet at the top of the popover, try a move from the Pack tab, or right-click it in the menu bar → **Do a Trick!** Hover the ⓘ next to **Tricks & quirks** in Settings to see what your animal does, or switch the surprises off.
-
-<p align="center">
-  <img src="docs/assets/tricks.gif" width="860" alt="All eight animals doing their quirky moves: cat zoomies, dog play bow and tail chase, fox mouse pounce and leap, bunny binky and periscope, horse rearing and bucking, cheetah leap, hamster loop-the-loop and stuffing its cheeks">
-</p>
-
-And when your Mac goes quiet, each one naps its own way:
-
-<p align="center">
-  <img src="docs/assets/naps.gif" width="860" alt="All eight animals asleep: cat in a tail-wrapped loaf, dog chin on paws, corgi sploot, fox curled in its tail, bunny loaf, horse dozing standing up, cheetah stretched out, hamster in a ball inside its wheel">
-</p>
+| Runner | Gait | Personality |
+| --- | --- | --- |
+| 🐈 Cat | gallop | The classic. Sprints, naps, judges you. |
+| 🐕 Dog | gallop | Floppy ears, wagging tail, pure joy. |
+| 🐶 Corgi | gallop | Tiny legs. Maximum effort. |
+| 🦊 Fox | gallop | Quick, brown, and very fluffy. |
+| 🐇 Bunny | hop | Hops harder the more you compile. |
+| 🐎 Horse | gallop | Full gallop when the fans spin up. |
+| 🐆 Cheetah | gallop | For when your CPU hits 100%. |
+| 🐹 Hamster | trot | A wheel-certified athlete. |
 
 **Want a penguin, a dino or your own dog?** Every animal is about 30 lines of numbers. See [Add an animal in 5 minutes](CONTRIBUTING.md#add-an-animal-in-5-minutes).
 
 ## 📸 Screenshots
-
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshot-menubar-dark.png">
-  <img src="docs/assets/screenshot-menubar-light.png" width="424" alt="Pawformance in the macOS menu bar with its popover open: CPU, GPU, memory, network, storage, battery health and thermals">
-</picture>
-</p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshot-dark.png">

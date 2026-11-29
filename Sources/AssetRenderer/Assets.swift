@@ -119,9 +119,6 @@ enum Assets {
         hero(to: docs.appendingPathComponent("hero.gif"))
         print("Pack GIF")
         pack(to: docs.appendingPathComponent("pack.gif"))
-        print("Tricks and naps")
-        tricks(to: docs.appendingPathComponent("tricks.gif"))
-        naps(to: docs.appendingPathComponent("naps.gif"))
         print("Runner GIFs")
         for s in Species.all { runnerGIF(s, to: docs.appendingPathComponent("runners/\(s.id).gif")) }
     }

@@ -108,10 +108,15 @@
     .btn.primary { background: linear-gradient(100deg, var(--coral), var(--pink)); border: 0; color: #fff; box-shadow: 0 10px 30px rgba(255,61,119,.3); }
     .btn.primary:hover { filter: brightness(1.06); }
     .fine { color: var(--muted); font-size: 14px; }
-    .pill {
-      display: inline-block; margin-bottom: 18px; padding: 7px 14px; border-radius: 999px; font-size: 14px; font-weight: 600;
-      color: #b9f6ca; background: rgba(46,164,79,.14); border: 1px solid rgba(46,164,79,.4);
+    .idea {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      margin-top: 26px; padding: 20px 22px; border-radius: var(--radius);
+      background: var(--card); border: 1px dashed #4a4460;
     }
+    .idea p { margin: 0; color: var(--muted); }
+    .idea b { color: var(--text); }
+    .idea .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn.small { padding: 10px 16px; font-size: 15px; border-radius: 12px; }
     .brew {
       display: inline-flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px 12px 10px 16px;
       background: #0f0d15; border: 1px solid var(--line); border-radius: 12px; font: 15px ui-monospace, "SF Mono", Menlo, monospace;
@@ -167,7 +172,6 @@
       <nav class="nav-links">
         <a href="#features">Features</a>
         <a href="#pack">Animals</a>
-        <a href="#quirks">Quirks</a>
         <a href="#faq">FAQ</a>
         <a class="gh" href="https://github.com/dudo50/pawformance">GitHub ★</a>
       </nav>
@@ -175,14 +179,13 @@
 
     <main>
       <section class="hero" style="padding-top:40px">
-        <div class="pill">Completely free &amp; open source</div>
         <h1>Your Mac's <span>pawformance</span>,<br>right in the menu bar.</h1>
         <p class="lead">A cat, dog, fox, bunny or horse that runs as fast as your CPU works and naps when your Mac is idle. About 1% CPU, no tracking.</p>
         <div class="cta">
           <a class="btn primary" href="https://github.com/dudo50/pawformance/releases/latest/download/Pawformance.dmg">⬇ Download for Mac</a>
           <a class="btn" href="https://github.com/dudo50/pawformance">★ Star on GitHub</a>
         </div>
-        <div class="fine">macOS 13+ · Apple silicon &amp; Intel</div>
+        <div class="fine">Free &amp; open source · macOS 13+ · Apple silicon &amp; Intel</div>
         <div class="brew"><span>brew tap dudo50/tap && brew trust dudo50/tap && brew install --cask pawformance</span><button type="button" id="copy">Copy</button></div>
         <div class="demo"><img src="assets/hero.gif" width="960" height="300" alt="Pawformance in the macOS menu bar: animals run faster as CPU load rises, and the cat naps when idle"></div>
       </section>
@@ -192,8 +195,8 @@
         <p class="sub">The pet is the fun part. Click it and you get a real system monitor with live graphs.</p>
         <div class="grid">
           <div class="card"><div class="emoji">⚡</div><h3>Follows what matters</h3><p>Speed tracks CPU, GPU, memory, network or disk throughput. You choose.</p></div>
-          <div class="card"><div class="emoji">🎭</div><h3>Quirks &amp; tricks</h3><p>Zoomies, pounces, binkies, bucks, tail chases. Every animal has three moves it does on its own.</p></div>
-          <div class="card"><div class="emoji">💤</div><h3>Naps its own way</h3><p>A tail-wrapped loaf, a corgi sploot, a fox curled in its tail, a horse dozing on its feet.</p></div>
+          <div class="card"><div class="emoji">🎭</div><h3>A personality of its own</h3><p>Every animal has a few surprises up its sleeve. Keep an eye on it.</p></div>
+          <div class="card"><div class="emoji">💤</div><h3>Naps when idle</h3><p>When your Mac goes quiet, your pet curls up for a nap with floating z's.</p></div>
           <div class="card"><div class="emoji">📊</div><h3>Live stats popover</h3><p>Sparklines, per-core CPU, GPU, memory, network up/down, thermals and uptime.</p></div>
           <div class="card"><div class="emoji">🔋</div><h3>Battery health</h3><p>Maximum capacity and condition exactly as System Settings shows them, plus cycles, time left and power draw.</p></div>
           <div class="card"><div class="emoji">🌡️</div><h3>Thermals</h3><p>CPU, GPU and SSD temperatures, fan speed and throttling, on Apple silicon and Intel Macs.</p></div>
@@ -207,6 +210,13 @@
           <div class="stat"><b>3</b><span>gaits: gallop, hop, trot</span></div>
           <div class="stat"><b>~1%</b><span>own CPU at full sprint</span></div>
           <div class="stat"><b>0</b><span>trackers</span></div>
+        </div>
+        <div class="idea">
+          <p><b>💡 Got an idea?</b> A new animal, a stat you'd like to see, a quirk? Mention it here.</p>
+          <div class="actions">
+            <a class="btn primary small" href="https://github.com/dudo50/pawformance/discussions/new?category=ideas">Share an idea</a>
+            <a class="btn small" href="https://github.com/dudo50/pawformance/issues">Issues</a>
+          </div>
         </div>
       </section>
 
@@ -226,23 +236,9 @@
         <p class="fine" style="margin-top:18px">Want a penguin or a dino? <a href="https://github.com/dudo50/pawformance/blob/main/CONTRIBUTING.md#add-an-animal-in-5-minutes">Add an animal in 5 minutes →</a></p>
       </section>
 
-      <section id="quirks">
-        <h2>Every animal has quirks</h2>
-        <p class="sub">Every minute or two your pet does something on its own: zoomies, a mouse pounce, a binky, a buck, a tail chase, a loop-the-loop. Click it for a trick any time.</p>
-        <div class="demo" style="margin-top:0"><img src="assets/tricks.gif" width="988" height="362" alt="All eight animals doing their quirky moves" loading="lazy"></div>
-        <p class="sub" style="margin-top:28px">And when your Mac goes quiet, each one naps its own way.</p>
-        <div class="demo" style="margin-top:0"><img src="assets/naps.gif" width="988" height="362" alt="All eight animals napping in their own styles" loading="lazy"></div>
-      </section>
-
       <section id="screenshots" class="shot">
         <h2>One click for the details</h2>
         <p class="sub">Stats, your pack and settings live in a tidy popover. Right-click the pet for a quick menu.</p>
-        <div style="display:flex;justify-content:center;margin-bottom:28px">
-          <picture>
-            <source media="(prefers-color-scheme: light)" srcset="assets/screenshot-menubar-light.png">
-            <img src="assets/screenshot-menubar-dark.png" width="424" height="702" style="width:min(424px,100%);height:auto" alt="Pawformance popover open under its menu bar runner" loading="lazy">
-          </picture>
-        </div>
         <picture>
           <source media="(prefers-color-scheme: light)" srcset="assets/screenshot-light.png">
           <img src="assets/screenshot-dark.png" width="2104" height="1042" alt="Pawformance popover with Stats, Pack and Settings tabs" loading="lazy">
