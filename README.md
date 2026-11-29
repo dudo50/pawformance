@@ -31,7 +31,7 @@
   <img src="docs/assets/hero.gif" width="860" alt="Pawformance in the macOS menu bar: a cat, dog, cheetah, fox, bunny and corgi run faster as CPU load rises, then the cat naps when the Mac is idle">
 </p>
 
-Pawformance is a **macOS menu bar app that shows your CPU usage as a running animal**. The busier your Mac, the faster your pet runs. When your Mac idles, it curls up for a nap. It's a lightweight, privacy-friendly **RunCat alternative** written natively in Swift, with eight original animals drawn entirely from code.
+Pawformance is a **macOS menu bar app that shows your CPU usage as a running animal**. The busier your Mac, the faster your pet runs. When your Mac idles, it curls up for a nap. It's lightweight, private, and written natively in Swift, with eight original animals drawn entirely from code.
 
 ## ✨ Features
 
@@ -59,7 +59,7 @@ Pawformance is a **macOS menu bar app that shows your CPU usage as a running ani
 | Runner | Gait | Personality |
 | --- | --- | --- |
 | 🐈 Cat | gallop | The classic. Sprints, naps, judges you. |
-| 🐕 Dog | gallop | Floppy ears, wagging tail, pure joy. |
+| 🐕 Dog | gallop | A loyal German Shepherd: ears up, tail out, all heart. |
 | 🐶 Corgi | gallop | Tiny legs. Maximum effort. |
 | 🦊 Fox | gallop | Quick, brown, and very fluffy. |
 | 🐇 Bunny | hop | Hops harder the more you compile. |
@@ -111,23 +111,6 @@ The animals aren't sprite sheets. Each one is a set of proportions (body length,
 - far-side legs are drawn semi-transparent for depth, and the eye is a cut-out.
 
 That makes every runner resolution-independent and smooth (12 frames per stride), and it lets a new animal be added without drawing a single pixel. The same code renders the menu bar frames, the app icon and every GIF in this README.
-
-## 🆚 Why another menu bar runner?
-
-| | Pawformance |
-| --- | --- |
-| Price | Free |
-| Animals | 8 built in, add more with a pull request |
-| Speed source | CPU, GPU, memory, network or disk |
-| Storage | Capacity used and free, disk read/write |
-| Battery | Health, condition, cycles, time left, watts |
-| Thermals | CPU/GPU/SSD temperatures, fans, throttling |
-| Idle behaviour | Naps (with z's) |
-| Stats | Per-core CPU, GPU, memory, network, storage, battery, thermals, uptime |
-| Own CPU usage | About 1% at full sprint |
-| Telemetry | None |
-
-Pawformance is an independent project inspired by the much-loved idea of menu bar runners. It isn't affiliated with RunCat or its authors, and all of its artwork is original.
 
 ## 🗺️ Roadmap
 

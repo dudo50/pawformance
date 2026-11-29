@@ -486,17 +486,6 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         let trick = NSMenuItem(title: "Do a Trick!", action: #selector(doTrick), keyEquivalent: "t")
         trick.target = self
         menu.addItem(trick)
-        let moves = NSMenuItem(title: "Tricks", action: nil, keyEquivalent: "")
-        let movesMenu = NSMenu()
-        for kind in settings.species.tricks {
-            let item = NSMenuItem(title: kind.title, action: #selector(doNamedTrick(_:)), keyEquivalent: "")
-            item.target = self
-            item.representedObject = kind.rawValue
-            item.toolTip = kind.detail
-            movesMenu.addItem(item)
-        }
-        moves.submenu = movesMenu
-        menu.addItem(moves)
         let am = NSMenuItem(title: "Open Activity Monitor", action: #selector(activityMonitor), keyEquivalent: "")
         am.target = self
         menu.addItem(am)

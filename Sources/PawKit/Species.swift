@@ -80,6 +80,8 @@ public struct Species: Identifiable, Hashable, Sendable, CustomStringConvertible
         case pom(radius: CGFloat)
         /// Flowing tail (horses).
         case flowing(length: CGFloat, width: CGFloat)
+        /// A bushy tail carried low that sweeps back and curves up at the tip (shepherds, wolves).
+        case saber(length: CGFloat, width: CGFloat)
         case none
     }
 
@@ -174,6 +176,8 @@ public struct Species: Identifiable, Hashable, Sendable, CustomStringConvertible
     public var crest: CGFloat = 0.05
     /// Hooves instead of paws.
     public var hooves = false
+    /// Constant nose-up tilt of the body, for breeds with a sloping topline.
+    public var stanceTilt: CGFloat = 0
 
     public init(id: String, name: String, emoji: String, blurb: String, _ configure: (inout Species) -> Void = { _ in }) {
         self.id = id
@@ -196,16 +200,18 @@ public extension Species {
         $0.quirk = "Random zoomies, long stretches and big leaps. Naps with its tail wrapped around its paws."
     }
 
-    static let dog = Species(id: "dog", name: "Dog", emoji: "🐕", blurb: "Floppy ears, wagging tail, pure joy.") {
-        $0.bodyLength = 9.0; $0.hipRadius = 2.4; $0.chestRadius = 3.0
-        $0.frontUpper = 3.8; $0.frontLower = 3.4; $0.hindUpper = 4.0; $0.hindLower = 3.5
-        $0.legTop = 1.15; $0.legBottom = 0.6; $0.paw = 0.65
-        $0.neckLength = 2.7; $0.neckAngle = 0.7; $0.neckWidth = 1.5
-        $0.headRadius = 2.4; $0.snoutLength = 2.0; $0.snoutRadius = 1.1; $0.snoutAngle = -0.2
-        $0.ears = .floppy(length: 2.5, width: 0.95)
-        $0.tail = .wag(length: 4.5, width: 0.55, angle: 2.2)
-        $0.bellyTuck = 0.35; $0.headShape = HeadShape.dog; $0.eyeAt = CGPoint(x: 0.55, y: 0.36)
-        $0.mouthAt = CGPoint(x: 1.25, y: -0.45); $0.headTilt = -0.12; $0.crest = 0.12
+    /// A German Shepherd: upright ears, long wedge muzzle, sloping topline, angulated hind legs
+    /// and a bushy saber tail.
+    static let dog = Species(id: "dog", name: "Dog", emoji: "🐕", blurb: "A loyal German Shepherd: ears up, tail out, all heart.") {
+        $0.bodyLength = 9.8; $0.hipRadius = 2.25; $0.chestRadius = 3.15
+        $0.frontUpper = 3.9; $0.frontLower = 3.5; $0.hindUpper = 4.4; $0.hindLower = 3.3
+        $0.legTop = 1.15; $0.legBottom = 0.6; $0.paw = 0.66; $0.hock = 0.52
+        $0.neckLength = 3.0; $0.neckAngle = 0.62; $0.neckWidth = 1.5
+        $0.headRadius = 2.15; $0.eyeRadius = 0.4
+        $0.ears = .pointed(size: 2.8, width: 1.05, tilt: -0.08)
+        $0.tail = .saber(length: 6.4, width: 0.72)
+        $0.bellyTuck = 0.32; $0.backLine = 0.92; $0.headShape = HeadShape.dog; $0.stanceTilt = 0.07
+        $0.eyeAt = CGPoint(x: 0.56, y: 0.34); $0.mouthAt = CGPoint(x: 1.4, y: -0.46); $0.headTilt = -0.1; $0.crest = 0.18
         $0.tricks = [.playBow, .spin, .zoomies]; $0.napStyle = .chinDown; $0.pantsWhenFast = true
         $0.quirk = "Play-bows, chases its own tail and pants when running hard. Thumps its tail in its sleep."
     }
@@ -317,10 +323,10 @@ public enum HeadShape {
     public static let cat = pts([(-0.92, 0.15), (-0.7, 0.68), (-0.15, 0.96), (0.45, 0.84), (0.85, 0.5), (1.06, 0.2),
                                  (1.17, -0.02), (1.08, -0.24), (0.9, -0.42), (0.62, -0.64), (0.2, -0.86),
                                  (-0.35, -0.84), (-0.8, -0.46)])
-    /// Domed skull, a clear stop, long muzzle, flews and a strong jaw.
-    public static let dog = pts([(-0.95, 0.2), (-0.7, 0.72), (-0.1, 0.95), (0.45, 0.86), (0.8, 0.6), (1.1, 0.52),
-                                 (1.6, 0.46), (1.9, 0.36), (2.02, 0.12), (1.98, -0.2), (1.78, -0.42), (1.3, -0.56),
-                                 (0.75, -0.8), (0.1, -0.9), (-0.45, -0.82), (-0.86, -0.45)])
+    /// German Shepherd: broad skull, a modest stop, a long wedge-shaped muzzle and a clean jaw.
+    public static let dog = pts([(-0.95, 0.15), (-0.7, 0.68), (-0.15, 0.92), (0.45, 0.82), (0.85, 0.58), (1.3, 0.46),
+                                 (1.8, 0.34), (2.12, 0.22), (2.24, 0.04), (2.14, -0.14), (1.86, -0.3), (1.42, -0.44),
+                                 (1.12, -0.58), (0.6, -0.8), (0.0, -0.9), (-0.5, -0.82), (-0.88, -0.45)])
     /// Foxy wedge, shorter than a fox's.
     public static let corgi = pts([(-0.92, 0.18), (-0.62, 0.72), (0.0, 0.92), (0.55, 0.76), (0.95, 0.44), (1.42, 0.24),
                                    (1.62, 0.1), (1.6, -0.1), (1.32, -0.26), (0.95, -0.44), (0.5, -0.72), (-0.1, -0.86),

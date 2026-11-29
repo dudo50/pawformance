@@ -4,6 +4,12 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+### Changed
+- 🐕 The dog is now a German Shepherd: big upright ears, long wedge muzzle, sloping topline, angulated hind legs and a low saber tail.
+- Quirks stay a surprise: the Pack tab, the ⓘ next to Tricks & quirks and the right-click menu no longer list what each animal does.
+- The Pack tab keeps just the "Add yours" tile for contributing an animal.
+- README and website: removed the comparison section; the docs stand on their own.
+
 ## [1.4.0] - 2026-11-29
 
 ### Changed

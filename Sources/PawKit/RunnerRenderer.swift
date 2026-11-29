@@ -85,7 +85,7 @@ public enum RunnerRenderer {
             let u = tau * (t + phi)
             return LegPose(theta: -s.hindSwing * sin(u), flex: max(0, -cos(u)))
         }
-        let pitch = s.pitchAmp * cs
+        let pitch = s.pitchAmp * cs + s.stanceTilt
         var p = Pose(length: s.bodyLength * (1 + s.spineFlex * sn), neckDir: s.neckAngle + pitch * 0.6 + 0.07 * sin(tau * t + 1))
         p.pitch = pitch
         p.arch = s.hipRadius * s.archAmount * max(0, -sn)
@@ -100,7 +100,9 @@ public enum RunnerRenderer {
 
     /// Standing still, all four feet down.
     static func stand(_ s: Species) -> Pose {
-        Pose(length: s.bodyLength, neckDir: s.neckAngle)
+        var p = Pose(length: s.bodyLength, neckDir: s.neckAngle)
+        p.pitch = s.stanceTilt
+        return p
     }
 
     // MARK: Building a frame from a pose
@@ -829,7 +831,10 @@ public enum RunnerRenderer {
             f.solid += Geo.tube(pts, radii { width * (1.2 - 0.6 * $0) })
         case let .bushy(length, width, lift):
             let pts = Geo.walk(from: base, length: length, steps: steps) { u in
-                if asleep { return .pi + 0.1 - 0.9 * pow(u, 2) }
+                if asleep {
+                    let thump = s.napStyle == .chinDown ? 0.7 * u * pow(max(0, sin(tau * t * 2)), 6) : 0
+                    return .pi + (s.napStyle == .chinDown ? 0.15 + 0.15 * u : 0.1 - 0.9 * pow(u, 2)) - thump
+                }
                 return .pi - lift + 0.35 * u + pitch + 0.18 * sin(tau * t - u * 2.5)
             }
             f.solid += Geo.tube(pts, radii { width * (0.4 + 0.95 * pow(sin(.pi * min(1, $0 * 1.05)), 0.7)) + 0.12 })
@@ -846,6 +851,15 @@ public enum RunnerRenderer {
                 return .pi - 0.25 + 0.8 * u + pitch + 0.2 * sin(tau * t - u * 3)
             }
             f.solid += Geo.tube(main, radii { width * (0.62 + 0.6 * sin(.pi * min(1, $0 * 1.1))) * (1 - 0.62 * $0) + 0.04 })
+        case let .saber(length, width):
+            let pts = Geo.walk(from: base, length: length, steps: steps) { u in
+                if asleep {
+                    let thump = s.napStyle == .chinDown ? 0.7 * u * pow(max(0, sin(tau * t * 2)), 6) : 0
+                    return .pi + 0.15 + 0.15 * u - thump
+                }
+                return .pi + 0.38 - 0.8 * u + pitch + 0.16 * sin(tau * t - u * 2.5)
+            }
+            f.solid += Geo.tube(pts, radii { width * (0.6 + 0.62 * pow(sin(.pi * min(1, $0 * 1.08)), 0.8)) * (1 - 0.3 * $0) + 0.08 })
         case .none:
             break
         }

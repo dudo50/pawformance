@@ -286,21 +286,13 @@ struct TricksInfo: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Every minute or two, while it runs, your \(species.name.lowercased()) does something quirky all by itself:")
+            Text("Every minute or two, while it runs, your \(species.name.lowercased()) does something quirky all by itself.")
                 .font(.callout).fixedSize(horizontal: false, vertical: true)
-            ForEach(species.tricks, id: \.self) { kind in
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text("•").foregroundStyle(Color.paw)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Button(kind.title) { onTrick(kind) }.buttonStyle(.link).font(.callout.weight(.semibold))
-                        Text(kind.detail).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
-            Divider()
-            Label(species.napStyle.detail, systemImage: "moon.zzz")
+            Text("What exactly? That's the surprise. Each animal has its own.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            Text("Turn this off to stop the surprises. You can still click your pet, or right-click it in the menu bar, to see a trick.")
+            Button("Can't wait? Click for a trick") { onTrick(nil) }
+                .buttonStyle(.link).font(.caption)
+            Text("Turn this off to stop the surprises. Clicking your pet still works.")
                 .font(.caption).foregroundStyle(.tertiary).fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -500,7 +492,7 @@ struct PackView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .help("\(s.blurb) \(s.quirk)")
+                    .help(s.blurb)
                 }
                 Button { NSWorkspace.shared.open(AppInfo.repo.appendingPathComponent("blob/main/CONTRIBUTING.md")) } label: {
                     VStack(spacing: 4) {
@@ -517,25 +509,6 @@ struct PackView: View {
                 .buttonStyle(.plain)
                 .help("Design a new runner in about 30 lines of Swift and open a pull request.")
             }
-            HStack(alignment: .top, spacing: 8) {
-                Image(systemName: "sparkles").foregroundStyle(Color.paw)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(settings.species.quirk)
-                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: 10) {
-                        ForEach(settings.species.tricks, id: \.self) { kind in
-                            Button(kind.title) { onTrick(kind) }
-                                .buttonStyle(.link).font(.caption)
-                                .help(kind.detail)
-                        }
-                    }
-                }
-            }
-            Button("Contribute an animal →") {
-                NSWorkspace.shared.open(AppInfo.repo.appendingPathComponent("blob/main/CONTRIBUTING.md"))
-            }
-            .buttonStyle(.link)
-            .font(.caption)
         }
     }
 }

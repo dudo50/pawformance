@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pawformance: a running cat CPU monitor for the Mac menu bar (free RunCat alternative)</title>
+  <title>Pawformance: a running cat CPU monitor for your Mac's menu bar</title>
   <meta name="description" content="Pawformance is a completely free, open-source macOS menu bar app: a cat, dog, fox, bunny or horse runs as fast as your CPU, GPU, memory, network or disk works, with storage used and free at a glance. About 1% CPU, no tracking.">
-  <meta name="keywords" content="macOS menu bar CPU monitor, Mac CPU temperature menu bar, battery health menu bar Mac, running cat menu bar, RunCat alternative, CPU usage menu bar Mac, disk space menu bar Mac, storage monitor macOS, menu bar pet, system monitor macOS, open source Mac app">
+  <meta name="keywords" content="macOS menu bar CPU monitor, Mac CPU temperature menu bar, battery health menu bar Mac, running cat menu bar, CPU usage menu bar Mac, disk space menu bar Mac, storage monitor macOS, menu bar pet, system monitor macOS, open source Mac app">
   <link rel="canonical" href="https://dudo50.github.io/pawformance/">
   <meta name="theme-color" content="#15131d">
   <link rel="icon" type="image/png" href="assets/favicon.png">
@@ -53,8 +53,6 @@
         "acceptedAnswer": { "@type": "Answer", "text": "No. It samples once per second and uses about 1% of one core at full sprint. It caps itself in Low Power Mode and stops while the display sleeps." } },
       { "@type": "Question", "name": "Is Pawformance free?",
         "acceptedAnswer": { "@type": "Answer", "text": "Yes, completely. Pawformance is free and open source under the MIT license: no ads, no in-app purchases, no subscriptions, no accounts and no tracking." } },
-      { "@type": "Question", "name": "Is Pawformance a RunCat alternative?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Yes. Pawformance is an independent, open-source take on the menu bar runner idea, with 8 original animals, GPU, memory and network modes, and a nap mode. It is not affiliated with RunCat." } },
       { "@type": "Question", "name": "Which Macs does Pawformance support?",
         "acceptedAnswer": { "@type": "Answer", "text": "Any Mac running macOS 13 Ventura or later. It is a universal app for Apple silicon and Intel." } }
     ]
@@ -225,7 +223,7 @@
         <p class="sub">Every animal is drawn from code by a small procedural animation rig: no sprite sheets, crisp at any size. Adding your own takes about 30 lines.</p>
         <div class="pack">
           <div class="runner"><img src="assets/runners/cat.gif" width="248" height="144" alt="Running cat silhouette" loading="lazy"><b>Cat</b><span>Sprints, naps, judges you</span></div>
-          <div class="runner"><img src="assets/runners/dog.gif" width="248" height="144" alt="Running dog silhouette" loading="lazy"><b>Dog</b><span>Floppy ears, pure joy</span></div>
+          <div class="runner"><img src="assets/runners/dog.gif" width="248" height="144" alt="Running German Shepherd silhouette" loading="lazy"><b>Dog</b><span>Loyal German Shepherd</span></div>
           <div class="runner"><img src="assets/runners/corgi.gif" width="248" height="144" alt="Running corgi silhouette" loading="lazy"><b>Corgi</b><span>Tiny legs, max effort</span></div>
           <div class="runner"><img src="assets/runners/fox.gif" width="248" height="144" alt="Running fox silhouette" loading="lazy"><b>Fox</b><span>Quick and very fluffy</span></div>
           <div class="runner"><img src="assets/runners/bunny.gif" width="248" height="144" alt="Hopping bunny silhouette" loading="lazy"><b>Bunny</b><span>Hops harder as you compile</span></div>
@@ -249,7 +247,6 @@
         <h2>FAQ</h2>
         <details><summary>Does Pawformance slow down my Mac?</summary><p>No. It samples once per second and uses about 1% of one core at full sprint. It never redraws faster than the stride needs, caps itself in Low Power Mode and stops while the display sleeps.</p></details>
         <details><summary>Is it really free? Is there a catch?</summary><p>No catch: Pawformance is completely free and open source under the MIT license. No ads, no in-app purchases, no subscriptions, no paid tier, no accounts and no tracking. Every line of code is on GitHub. If you like it, a star helps others find it.</p></details>
-        <details><summary>Is this a RunCat alternative?</summary><p>Yes. Pawformance is an independent, open-source take on the menu bar runner idea, with 8 original animals, GPU, memory and network modes, a nap mode and a built-in stats popover. It isn't affiliated with RunCat.</p></details>
         <details><summary>macOS says it can't verify the developer. What do I do?</summary><p>Builds aren't notarized yet. Open <b>System Settings → Privacy &amp; Security</b> and click <b>Open Anyway</b>, or run <code>xattr -dr com.apple.quarantine /Applications/Pawformance.app</code> once.</p></details>
         <details><summary>Does it show temperatures and battery health?</summary><p>Yes. The Stats tab shows CPU, GPU and SSD temperatures, fan speed and thermal pressure on every Mac whose hardware exposes them (all Apple silicon generations and Intel), plus battery maximum capacity, condition and cycles matching System Settings.</p></details>
         <details><summary>Does it show disk space?</summary><p>Yes. The Stats tab shows how much of your startup disk is used and free (including purgeable space, like Finder), warns when you're low, and graphs disk read/write activity. Right-click the pet for a quick storage summary.</p></details>
