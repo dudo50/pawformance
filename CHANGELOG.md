@@ -4,6 +4,8 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-11-29
+
 ### Changed
 - 🎨 Every animal redrawn to look hand-illustrated:
   - Body, neck and head are one continuous outline (rump, belly, chest, throat, chin, nose, poll, crest) instead of stacked shapes.
@@ -64,7 +66,8 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 - Low Power Mode, Reduce Motion and display-sleep awareness. About 1% CPU at full sprint.
 - Universal binary (Apple silicon + Intel), macOS 13+.
 
-[Unreleased]: https://github.com/dudo50/pawformance/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/dudo50/pawformance/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/dudo50/pawformance/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/dudo50/pawformance/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/dudo50/pawformance/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/dudo50/pawformance/compare/v1.0.0...v1.1.0
