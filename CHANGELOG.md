@@ -4,6 +4,8 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-11-29
+
 ### Changed
 - 🏃 **Natural movement for every four-legged animal.** Strides are now driven by where the feet go: each paw is planted on the ground and stays there while the body passes over it, then lifts, folds and swings forward to land again. Legs are solved from the feet, so paws no longer slide or float and elbows and hocks always bend the right way.
 - 🐇 **The rabbit hops like a rabbit**: its long hind feet land together under its belly and launch it into a long stretch, the front paws land on straight legs with the hips held high, then the hind legs swing through for the next hop. Its ears sweep back as a clean pair.
@@ -102,7 +104,8 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 - Low Power Mode, Reduce Motion and display-sleep awareness. About 1% CPU at full sprint.
 - Universal binary (Apple silicon + Intel), macOS 13+.
 
-[Unreleased]: https://github.com/dudo50/pawformance/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/dudo50/pawformance/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/dudo50/pawformance/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/dudo50/pawformance/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/dudo50/pawformance/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/dudo50/pawformance/compare/v1.3.0...v1.4.0
