@@ -83,8 +83,6 @@ jobs:
             echo "- \`brew tap dudo50/tap && brew trust dudo50/tap && brew install --cask pawformance\`"
             echo
             echo "Universal binary (Apple silicon + Intel), macOS 13+."
-            echo
-            echo "Pawformance is completely free and open source (MIT): no ads, no in-app purchases, no tracking."
           } >> notes.md
           cat notes.md
 

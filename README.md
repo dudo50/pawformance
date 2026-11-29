@@ -14,8 +14,6 @@
   <a href="https://github.com/dudo50/pawformance/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/dudo50/pawformance?color=ff6e4a&label=release"></a>
   <a href="https://github.com/dudo50/pawformance/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/dudo50/pawformance/total?color=ff3d77"></a>
   <a href="https://github.com/dudo50/pawformance/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/dudo50/pawformance?style=flat&color=ffb547"></a>
-  <img alt="100% free" src="https://img.shields.io/badge/price-100%25%20free-2ea44f">
-  <img alt="Open source" src="https://img.shields.io/badge/open%20source-MIT-2ea44f">
   <img alt="macOS 13+" src="https://img.shields.io/badge/macOS-13%2B-1d1b26?logo=apple">
   <img alt="Apple silicon and Intel" src="https://img.shields.io/badge/universal-Apple%20silicon%20%2B%20Intel-1d1b26">
   <a href="https://github.com/dudo50/pawformance/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/dudo50/pawformance/actions/workflows/ci.yml/badge.svg"></a>
@@ -33,7 +31,7 @@
   <img src="docs/assets/hero.gif" width="860" alt="Pawformance in the macOS menu bar: a cat, dog, cheetah, fox, bunny and corgi run faster as CPU load rises, then the cat naps when the Mac is idle">
 </p>
 
-Pawformance is a **completely free, open-source macOS menu bar app that shows your CPU usage as a running animal**. The busier your Mac, the faster your pet runs. When your Mac idles, it curls up for a nap. It's a lightweight, privacy-friendly **RunCat alternative** written natively in Swift, with eight original animals drawn entirely from code.
+Pawformance is a **macOS menu bar app that shows your CPU usage as a running animal**. The busier your Mac, the faster your pet runs. When your Mac idles, it curls up for a nap. It's a lightweight, privacy-friendly **RunCat alternative** written natively in Swift, with eight original animals drawn entirely from code.
 
 ## ✨ Features
 
@@ -50,7 +48,6 @@ Pawformance is a **completely free, open-source macOS menu bar app that shows yo
 - 🔋 **Energy-aware.** Choose Saver, Balanced or Smooth frame caps. Low Power Mode and Reduce Motion are respected automatically, and the animation stops completely while the display sleeps.
 - 🌗 **Crisp everywhere.** Vector-drawn, so it's sharp on any display and matches light and dark menu bars.
 - 🖱️ **Right-click** for a quick menu: switch animals or metrics, or ask for a trick. Run left or right, show or hide the percentage, launch at login.
-- 💸 **Completely free and open source.** MIT licensed. No ads, no in-app purchases, no subscriptions, no "pro" version. Every feature is for everyone.
 - 🔒 **Private by design.** No network requests, no analytics, no accounts.
 
 ## 🐾 Meet the pack
@@ -140,7 +137,7 @@ That makes every runner resolution-independent and smooth (12 frames per stride)
 
 | | Pawformance |
 | --- | --- |
-| Price | Completely free, open source (MIT). No ads, no in-app purchases |
+| Price | Free |
 | Animals | 8 built in, add more with a pull request |
 | Speed source | CPU, GPU, memory, network or disk |
 | Storage | Capacity used and free, disk read/write |
@@ -243,4 +240,4 @@ If Pawformance made you smile, **[give it a ⭐](https://github.com/dudo50/pawfo
 
 ## 📄 License
 
-Completely free and open source under the [MIT license](LICENSE). Made with 🐾 and Swift.
+[MIT](LICENSE). Made with 🐾 and Swift.

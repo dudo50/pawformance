@@ -582,7 +582,7 @@ struct SettingsView: View {
             Toggle("Launch at login", isOn: $launchAtLogin)
                 .onChange(of: launchAtLogin) { LoginItem.set($0) }
             Spacer(minLength: 0)
-            Text("Pawformance \(AppInfo.version) · completely free & open source (MIT). Low Power Mode and Reduce Motion are respected automatically.")
+            Text("Pawformance \(AppInfo.version) · Low Power Mode and Reduce Motion are respected automatically.")
                 .font(.caption2).foregroundStyle(.tertiary)
         }
         .toggleStyle(BrandSwitchStyle())

@@ -224,7 +224,7 @@ enum Assets {
             let color: CGColor = i == 3 ? coral : .hex(0xFFFFFF, 0.92)
             RunnerSprite.draw(sprite.run[f], in: ctx, rect: rect, color: color, faintAlpha: 0.4)
         }
-        bmp.text("Completely free & open source     8 animals with quirks     CPU · GPU · Memory · Battery · Thermals", at: CGPoint(x: 640, y: 40),
+        bmp.text("Free & open source     8 animals with quirks     CPU · GPU · Memory · Battery · Thermals", at: CGPoint(x: 640, y: 40),
                  size: 22, weight: .semibold, color: NSColor(white: 1, alpha: 0.6), align: .center)
         bmp.savePNG(url)
     }
