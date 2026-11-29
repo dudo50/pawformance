@@ -100,6 +100,37 @@ import Testing
         #expect((0.35...0.45).contains(s.networkLoad))
     }
 
+    @Test func storageSamplerReadsTheStartupDisk() throws {
+        let v = try #require(StorageSampler().sample())
+        #expect(v.total > 0)
+        #expect(v.used <= v.total)
+        #expect((0...1).contains(v.fraction))
+        #expect(v.free + v.used == v.total)
+    }
+
+    @Test func diskIOCountersAreMonotonic() {
+        guard let a = DiskIOSampler.totals() else { return } // some VMs expose no block storage stats
+        let b = DiskIOSampler.totals()!
+        #expect(b.read >= a.read && b.write >= a.write)
+        let io = DiskIOSampler()
+        usleep(120_000)
+        if let rate = io.sample() { #expect(rate.read >= 0 && rate.write >= 0) }
+    }
+
+    @Test func storageAndDiskLoad() {
+        var s = SystemSnapshot()
+        #expect(s.storage == 0 && s.diskLoad == 0)
+        s.storageUsed = 600_000_000_000
+        s.storageTotal = 1_000_000_000_000
+        #expect(abs(s.storage - 0.6) < 1e-9)
+        #expect(s.storageFree == 400_000_000_000)
+        s.diskRead = 1024 * 1024 * 1024
+        #expect(abs(s.diskLoad - 1) < 0.01)
+        s.diskRead = 1024 * 1024
+        #expect((0.45...0.55).contains(s.diskLoad))
+        #expect(s.label(.disk) == "1.0M")
+    }
+
     @Test func formatting() {
         #expect(Format.percent(0.234) == "23%")
         #expect(Format.percent(1.7) == "100%")
@@ -107,5 +138,9 @@ import Testing
         #expect(Format.rate(1536) == "1.5 KB/s")
         #expect(Format.rate(5 * 1024 * 1024, compact: true) == "5.0M")
         #expect(Format.uptime(3 * 86400 + 4 * 3600) == "3d 4h")
+        #expect(Format.storage(994_660_000_000) == "995 GB")
+        #expect(Format.storage(2_000_400_000_000) == "2.00 TB")
+        #expect(Format.storage(45_300_000_000) == "45.3 GB")
+        #expect(Format.storage(250_000_000) == "250 MB")
     }
 }

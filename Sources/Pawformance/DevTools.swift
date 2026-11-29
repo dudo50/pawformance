@@ -106,6 +106,10 @@ extension SystemMonitor {
         s.memoryTotal = 17_179_869_184
         s.netDown = 2_400_000
         s.netUp = 180_000
+        s.storageUsed = 612_400_000_000
+        s.storageTotal = 994_660_000_000
+        s.diskRead = 38_000_000
+        s.diskWrite = 6_200_000
         var h: [Metric: [Double]] = [:]
         for (k, m) in Metric.allCases.enumerated() {
             h[m] = (0..<Self.historyLength).map { i in

@@ -99,6 +99,22 @@ public struct Species: Identifiable, Hashable, Sendable, CustomStringConvertible
     /// Sleeps standing up instead of curling into a loaf.
     public var napsStanding = false
 
+    // Shape details.
+    /// How far the belly tucks up behind the chest (0 = round, 0.6 = greyhound).
+    public var bellyTuck: CGFloat = 0.22
+    /// Height of the back between withers and croup, relative to the smaller body radius.
+    public var backLine: CGFloat = 0.88
+    /// How much the back arches when the stride gathers.
+    public var archAmount: CGFloat = 0.35
+    /// Fullness of the cheeks (cats, hamsters).
+    public var cheeks: CGFloat = 0
+    /// Lower jaw strength (dogs, horses).
+    public var jaw: CGFloat = 0
+    /// Hind paw size relative to `paw` (bunnies have big feet).
+    public var hindPaw: CGFloat = 1
+    /// Cut-out spots on the coat.
+    public var spots = false
+
     public init(id: String, name: String, emoji: String, blurb: String, _ configure: (inout Species) -> Void = { _ in }) {
         self.id = id
         self.name = name
@@ -114,7 +130,9 @@ public struct Species: Identifiable, Hashable, Sendable, CustomStringConvertible
 
 public extension Species {
 
-    static let cat = Species(id: "cat", name: "Cat", emoji: "🐈", blurb: "The classic. Sprints, naps, judges you.")
+    static let cat = Species(id: "cat", name: "Cat", emoji: "🐈", blurb: "The classic. Sprints, naps, judges you.") {
+        $0.cheeks = 0.55; $0.bellyTuck = 0.25; $0.snoutLength = 0.5; $0.snoutRadius = 0.85
+    }
 
     static let dog = Species(id: "dog", name: "Dog", emoji: "🐕", blurb: "Floppy ears, wagging tail, pure joy.") {
         $0.bodyLength = 9.5; $0.hipRadius = 2.4; $0.chestRadius = 3.0
@@ -124,6 +142,7 @@ public extension Species {
         $0.headRadius = 2.4; $0.snoutLength = 2.0; $0.snoutRadius = 1.1; $0.snoutAngle = -0.2
         $0.ears = .floppy(length: 3.1, width: 0.9)
         $0.tail = .wag(length: 4.5, width: 0.55, angle: 2.2)
+        $0.jaw = 1; $0.bellyTuck = 0.35
     }
 
     static let corgi = Species(id: "corgi", name: "Corgi", emoji: "🐶", blurb: "Tiny legs. Maximum effort.") {
@@ -135,6 +154,7 @@ public extension Species {
         $0.headRadius = 2.4; $0.snoutLength = 1.6; $0.snoutRadius = 1.0
         $0.ears = .pointed(size: 2.7, width: 0.95, tilt: 0.25)
         $0.tail = .pom(radius: 1.4)
+        $0.jaw = 0.8; $0.cheeks = 0.25; $0.bellyTuck = 0.04; $0.backLine = 0.98; $0.archAmount = 0.15
     }
 
     static let fox = Species(id: "fox", name: "Fox", emoji: "🦊", blurb: "Quick, brown, and very fluffy.") {
@@ -143,6 +163,7 @@ public extension Species {
         $0.headRadius = 2.15; $0.snoutLength = 2.3; $0.snoutRadius = 0.7; $0.snoutAngle = -0.15
         $0.ears = .pointed(size: 2.8, width: 0.8, tilt: 0.15)
         $0.tail = .bushy(length: 8, width: 1.25, lift: 0.25)
+        $0.jaw = 0.6; $0.cheeks = 0.35; $0.bellyTuck = 0.3
     }
 
     static let bunny = Species(id: "bunny", name: "Bunny", emoji: "🐇", blurb: "Hops harder the more you compile.") {
@@ -156,6 +177,7 @@ public extension Species {
         $0.headRadius = 2.2; $0.snoutLength = 0.8; $0.snoutRadius = 1.0
         $0.ears = .long(length: 5.0, width: 0.8)
         $0.tail = .pom(radius: 1.1)
+        $0.cheeks = 0.5; $0.hindPaw = 1.9; $0.bellyTuck = 0; $0.backLine = 1.05; $0.archAmount = 0.6
     }
 
     static let horse = Species(id: "horse", name: "Horse", emoji: "🐎", blurb: "Full gallop when the fans spin up.") {
@@ -167,6 +189,7 @@ public extension Species {
         $0.ears = .pointed(size: 1.5, width: 0.6, tilt: -0.15)
         $0.tail = .flowing(length: 7, width: 1.1)
         $0.mane = true; $0.napsStanding = true
+        $0.jaw = 1; $0.bellyTuck = 0.12; $0.backLine = 0.82
     }
 
     static let cheetah = Species(id: "cheetah", name: "Cheetah", emoji: "🐆", blurb: "For when your CPU hits 100%.") {
@@ -178,6 +201,7 @@ public extension Species {
         $0.snoutLength = 0.8; $0.snoutRadius = 0.8
         $0.ears = .round(radius: 0.7)
         $0.tail = .whip(length: 9.5, width: 0.45, lift: -0.1, curl: 0.7)
+        $0.cheeks = 0.3; $0.bellyTuck = 0.6; $0.spots = true; $0.archAmount = 0.5
     }
 
     static let hamster = Species(id: "hamster", name: "Hamster", emoji: "🐹", blurb: "A wheel-certified athlete.") {
@@ -190,6 +214,7 @@ public extension Species {
         $0.headRadius = 2.6; $0.snoutLength = 0.8; $0.snoutRadius = 1.2
         $0.ears = .round(radius: 0.9)
         $0.tail = .none
+        $0.cheeks = 1; $0.bellyTuck = 0; $0.backLine = 1.1; $0.archAmount = 0.1
     }
 
     /// Every runner, in picker order.

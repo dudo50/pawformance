@@ -15,6 +15,8 @@ case "contact":
     Assets.contactSheet(to: root.appendingPathComponent("contact.png"))
 case "zoom":
     Assets.contactSheet(to: root.appendingPathComponent("zoom.png"), zoom: true)
+case "small":
+    Assets.smallSheet(to: root.appendingPathComponent("small.png"))
 case "all":
     Assets.renderAll(repo: root)
 default:

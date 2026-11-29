@@ -42,7 +42,7 @@ struct PopoverView: View {
                 case .settings: SettingsView(settings: settings, gpuAvailable: monitor.gpuAvailable)
                 }
             }
-            .frame(height: 350, alignment: .top) // same size for every tab, so the popover never jumps
+            .frame(height: 372, alignment: .top) // same size for every tab, so the popover never jumps
 
             Divider()
             footer
@@ -95,7 +95,7 @@ struct StatsView: View {
 
     var body: some View {
         let s = monitor.snapshot
-        VStack(spacing: 8) {
+        VStack(spacing: 6) {
             MetricCard(title: "CPU", icon: "cpu", value: Format.percent(s.cpu),
                        detail: "\(s.perCore.count) cores", history: monitor.history[.cpu] ?? [], tint: .paw) {
                 CoreBars(values: s.perCore)
@@ -109,6 +109,25 @@ struct StatsView: View {
                        history: monitor.history[.memory] ?? [], tint: .blue) { EmptyView() }
             MetricCard(title: "Network", icon: "network", value: "↓ \(Format.rate(s.netDown))",
                        detail: "↑ \(Format.rate(s.netUp))", history: monitor.history[.network] ?? [], tint: .teal) { EmptyView() }
+            if s.storageTotal > 0 {
+                let low = s.storage > 0.9
+                MetricCard(title: "Storage", icon: "internaldrive", value: "\(Format.percent(s.storage)) used",
+                           detail: low ? "Low on space" : "\(Format.storage(s.storageFree)) free",
+                           history: monitor.history[.disk] ?? [], tint: low ? .red : .orange, sparkHeight: 16,
+                           valueColor: low ? .red : nil) {
+                    VStack(spacing: 3) {
+                        CapacityBar(fraction: s.storage, tint: low ? .red : .orange)
+                        HStack(spacing: 4) {
+                            Text("of \(Format.storage(s.storageTotal))")
+                            Spacer(minLength: 4)
+                            Text("R \(Format.rate(s.diskRead, compact: true))  W \(Format.rate(s.diskWrite, compact: true))")
+                        }
+                        .font(.caption2).foregroundStyle(.secondary).monospacedDigit()
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                }
+                .help("\(s.storageName): \(Format.storage(s.storageUsed)) of \(Format.storage(s.storageTotal)) used. The graph shows disk read + write activity.")
+            }
             HStack {
                 Label(thermal, systemImage: "thermometer.medium")
                 Spacer()
@@ -138,6 +157,8 @@ struct MetricCard<Extra: View>: View {
     let detail: String
     let history: [Double]
     let tint: Color
+    var sparkHeight: CGFloat = 26
+    var valueColor: Color? = nil
     @ViewBuilder var extra: () -> Extra
 
     var body: some View {
@@ -149,16 +170,36 @@ struct MetricCard<Extra: View>: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(.caption).foregroundStyle(.secondary)
                 Text(value).font(.system(.body, design: .rounded).weight(.semibold)).monospacedDigit()
+                    .foregroundStyle(valueColor ?? .primary)
                 Text(detail).font(.caption2).foregroundStyle(.tertiary).monospacedDigit()
             }
             .frame(width: 96, alignment: .leading)
             VStack(spacing: 3) {
-                Sparkline(values: history, tint: tint).frame(height: 30)
+                Sparkline(values: history, tint: tint).frame(height: sparkHeight)
                 extra()
             }
         }
-        .padding(8)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
         .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.045)))
+    }
+}
+
+/// A storage bar like the one in System Settings → Storage.
+struct CapacityBar: View {
+    let fraction: Double
+    let tint: Color
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.primary.opacity(0.1))
+                Capsule()
+                    .fill(LinearGradient(colors: [tint.opacity(0.75), tint], startPoint: .leading, endPoint: .trailing))
+                    .frame(width: max(6, geo.size.width * CGFloat(max(0, min(1, fraction)))))
+            }
+        }
+        .frame(height: 7)
     }
 }
 

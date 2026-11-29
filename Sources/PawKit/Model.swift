@@ -2,7 +2,7 @@ import Foundation
 
 /// What drives the runner's speed.
 public enum Metric: String, CaseIterable, Identifiable, Sendable {
-    case cpu, gpu, memory, network
+    case cpu, gpu, memory, network, disk
     public var id: String { rawValue }
     public var title: String {
         switch self {
@@ -10,6 +10,7 @@ public enum Metric: String, CaseIterable, Identifiable, Sendable {
         case .gpu: return "GPU"
         case .memory: return "Memory"
         case .network: return "Network"
+        case .disk: return "Disk"
         }
     }
 }
@@ -71,10 +72,25 @@ public struct SystemSnapshot: Equatable {
     public var memoryTotal: UInt64 = 0
     public var netDown: Double = 0
     public var netUp: Double = 0
+    public var storageName = "Macintosh HD"
+    public var storageUsed: UInt64 = 0
+    public var storageTotal: UInt64 = 0
+    public var diskRead: Double = 0
+    public var diskWrite: Double = 0
 
     public init() {}
 
     public var memory: Double { memoryTotal == 0 ? 0 : Double(memoryUsed) / Double(memoryTotal) }
+
+    /// Fraction of the startup disk in use.
+    public var storage: Double { storageTotal == 0 ? 0 : Double(storageUsed) / Double(storageTotal) }
+    public var storageFree: UInt64 { storageTotal > storageUsed ? storageTotal - storageUsed : 0 }
+
+    /// Disk throughput on a log scale: 1 KB/s ≈ 0, 1 MB/s = 0.5, 1 GB/s = 1.
+    public var diskLoad: Double {
+        let kb = (diskRead + diskWrite) / 1024
+        return max(0, min(1, log10(1 + kb) / log10(1 + 1024 * 1024)))
+    }
 
     /// Network throughput on a log scale: 1 KB/s ≈ 0, 100 KB/s ≈ 0.4, 10 MB/s ≈ 0.8, 100 MB/s = 1.
     public var networkLoad: Double {
@@ -88,6 +104,7 @@ public struct SystemSnapshot: Equatable {
         case .gpu: return gpu ?? 0
         case .memory: return memory
         case .network: return networkLoad
+        case .disk: return diskLoad
         }
     }
 
@@ -95,6 +112,7 @@ public struct SystemSnapshot: Equatable {
     public func label(_ m: Metric) -> String {
         switch m {
         case .network: return Format.rate(netDown + netUp, compact: true)
+        case .disk: return Format.rate(diskRead + diskWrite, compact: true)
         default: return Format.percent(load(m))
         }
     }
@@ -108,6 +126,15 @@ public enum Format {
     public static func bytes(_ b: UInt64) -> String {
         let gb = Double(b) / 1_073_741_824
         return gb >= 10 ? String(format: "%.0f GB", gb) : String(format: "%.1f GB", gb)
+    }
+
+    /// Disk sizes in decimal units, like Finder: 512 GB, 994 GB, 1.82 TB.
+    public static func storage(_ b: UInt64) -> String {
+        let gb = Double(b) / 1_000_000_000
+        if gb >= 1000 { return String(format: "%.2f TB", gb / 1000) }
+        if gb >= 100 { return String(format: "%.0f GB", gb) }
+        if gb >= 1 { return String(format: "%.1f GB", gb) }
+        return String(format: "%.0f MB", gb * 1000)
     }
 
     /// 0 B/s, 512 B/s, 12 KB/s, 1.4 MB/s. Compact drops the "/s" and the space.

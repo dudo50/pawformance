@@ -4,6 +4,14 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+- 💾 Storage: startup disk capacity used and free (matching Finder, purgeable included), a capacity bar that turns red below 10% free, and live disk read/write activity in the Stats tab, tooltip and right-click menu.
+- "Disk" speed source: the runner follows disk throughput.
+
+### Changed
+- 🐾 Redesigned every animal: smooth anatomical body outlines (rump, back, withers, deep chest, tucked belly), muscled thighs and shoulders that flow into the legs, shaped paws, jaws and cheeks, leaf-shaped ears, a flowing horse mane, cheetah spots and longer bunny feet.
+- Slightly more compact stats cards to fit the new Storage card.
+
 ## [1.0.0] - 2026-11-29
 
 ### Added

@@ -56,6 +56,9 @@ Project layout:
    - `ears`: `.pointed`, `.floppy`, `.long`, `.round` or `.none`
    - `tail`: `.whip`, `.wag`, `.bushy`, `.pom`, `.flowing` or `.none`
    - `napsStanding`: for animals that sleep on their feet
+   - `bellyTuck`, `backLine`, `archAmount`: body shape (greyhound tuck, round back, arching stride)
+   - `cheeks`, `jaw`: head shape (cats and hamsters have cheeks, dogs and horses have jaws)
+   - `hindPaw`: big feet (bunnies), and `spots` for a spotted coat
 
 4. **Run the tests.** `./scripts/test.sh` checks that every frame of every animal stays inside the menu bar canvas and touches the ground.
 

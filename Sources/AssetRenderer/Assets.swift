@@ -35,6 +35,30 @@ enum Assets {
         bmp.savePNG(url)
     }
 
+    /// Actual menu bar size (18 pt at 2×), magnified with hard pixels, on light and dark bars.
+    static func smallSheet(to url: URL) {
+        let px = 36, zoom = 4
+        let cellW = Int(RunnerSprite.canvas.width * 2) + 6
+        let frames = [0, 3, 6, 9]
+        let tile = Bitmap(cellW * frames.count, px + 4)
+        let sheet = Bitmap(cellW * frames.count * zoom * 2 + 20, (px + 4) * zoom * Species.all.count)
+        sheet.fill(.hex(0xFFFFFF))
+        sheet.ctx.interpolationQuality = .none
+        for (r, species) in Species.all.enumerated() {
+            let sprite = RunnerSprite(species: species)
+            for (k, (bg, ink)) in [(CGColor.hex(0xE8E6EC), CGColor.hex(0x000000, 0.85)), (.hex(0x24222B), .hex(0xFFFFFF))].enumerated() {
+                tile.fill(bg)
+                for (c, f) in frames.enumerated() {
+                    let rect = CGRect(x: c * cellW + 3, y: 2, width: Int(RunnerSprite.canvas.width * 2), height: px)
+                    RunnerSprite.draw(species.spots && f == 9 ? sprite.nap[2] : sprite.run[f], in: tile.ctx, rect: rect, color: ink)
+                }
+                let y = (Species.all.count - 1 - r) * (px + 4) * zoom
+                sheet.ctx.draw(tile.image(), in: CGRect(x: k * (tile.width * zoom + 20), y: y, width: tile.width * zoom, height: tile.height * zoom))
+            }
+        }
+        sheet.savePNG(url)
+    }
+
     // MARK: - Everything
 
     static func renderAll(repo: URL) {
@@ -149,7 +173,7 @@ enum Assets {
             let color: CGColor = i == 3 ? coral : .hex(0xFFFFFF, 0.92)
             RunnerSprite.draw(sprite.run[f], in: ctx, rect: rect, color: color, faintAlpha: 0.4)
         }
-        bmp.text("CPU · GPU · Memory · Network      8 animals      Free & open source      macOS 13+", at: CGPoint(x: 640, y: 40),
+        bmp.text("CPU · GPU · Memory · Network · Disk      8 animals      Free & open source      macOS 13+", at: CGPoint(x: 640, y: 40),
                  size: 22, weight: .semibold, color: NSColor(white: 1, alpha: 0.6), align: .center)
         bmp.savePNG(url)
     }
@@ -181,7 +205,7 @@ enum Assets {
             Scene(species: .cheetah, metric: "CPU", from: 0.86, to: 1.0),
             Scene(species: .fox, metric: "GPU", from: 0.7, to: 0.55),
             Scene(species: .bunny, metric: "Network", from: 0.5, to: 0.32),
-            Scene(species: .corgi, metric: "Memory", from: 0.48, to: 0.62),
+            Scene(species: .corgi, metric: "Disk", from: 0.48, to: 0.66),
             Scene(species: .cat, metric: "CPU", from: 0.03, to: 0.02),
         ]
         let sprites = Dictionary(uniqueKeysWithValues: Species.all.map { ($0.id, RunnerSprite(species: $0)) })
@@ -220,7 +244,8 @@ enum Assets {
             ctx.addPath(CGPath(roundedRect: battery, cornerWidth: 3 * scale, cornerHeight: 3 * scale, transform: nil))
             ctx.setStrokeColor(.hex(0xFFFFFF, 0.75)); ctx.setLineWidth(1.1 * scale); ctx.strokePath()
             bmp.fill(.hex(0xFFFFFF, 0.9), battery.insetBy(dx: 2 * scale, dy: 2 * scale).divided(atDistance: 14 * scale, from: .minXEdge).slice)
-            let label = scene.metric == "Network" ? Format.rate(load * 9_000_000, compact: true) : Format.percent(load)
+            let label = scene.metric == "Network" ? Format.rate(load * 9_000_000, compact: true)
+                : scene.metric == "Disk" ? Format.rate(load * 60_000_000, compact: true) : Format.percent(load)
             let labelX = battery.minX - 26
             bmp.text(label, at: CGPoint(x: labelX, y: midY - 15), size: 13 * scale, weight: .regular, color: .white, mono: true, align: .right)
             let runnerW = RunnerSprite.canvas.width * scale, runnerH = RunnerSprite.canvas.height * scale

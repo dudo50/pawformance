@@ -13,7 +13,10 @@ final class SystemMonitor: ObservableObject {
     private let memory = MemorySampler()
     private let gpu = GPUSampler()
     private let network = NetworkSampler()
+    private let storage = StorageSampler()
+    private let diskIO = DiskIOSampler()
     private var timer: Timer?
+    private var ticks = 0
 
     func start() {
         guard timer == nil else { return }
@@ -48,6 +51,17 @@ final class SystemMonitor: ObservableObject {
             s.netDown = n.down
             s.netUp = n.up
         }
+        if let d = diskIO.sample() {
+            s.diskRead = d.read
+            s.diskWrite = d.write
+        }
+        // Capacity changes slowly; check it every 15 seconds.
+        if ticks % 15 == 0, let v = storage.sample() {
+            s.storageName = v.name
+            s.storageUsed = v.used
+            s.storageTotal = v.total
+        }
+        ticks += 1
         s.gpu = gpu.sample()
         if s.gpu == nil, gpuAvailable { gpuAvailable = false }
 

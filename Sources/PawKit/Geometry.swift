@@ -76,6 +76,38 @@ enum Geo {
         return pts
     }
 
+    /// A smooth closed outline through `pts` (Catmull-Rom spline as cubic Béziers).
+    static func smoothClosed(_ pts: [CGPoint], tension: CGFloat = 1) -> CGPath {
+        let n = pts.count
+        let path = CGMutablePath()
+        path.move(to: pts[0])
+        for i in 0..<n {
+            let p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n]
+            path.addCurve(to: p2, control1: p1 + (p2 - p0) * (tension / 6), control2: p2 - (p3 - p1) * (tension / 6))
+        }
+        path.closeSubpath()
+        return path
+    }
+
+    /// A leaf-shaped ear: base `a` → `apex` → base `b`, sides bulging outward, tip softly rounded.
+    static func leaf(_ a: CGPoint, _ apex: CGPoint, _ b: CGPoint, bulge: CGFloat = 0.14, tip: CGFloat = 0.14) -> CGPath {
+        let c = (a + apex + b) * (1.0 / 3)
+        func control(_ p: CGPoint, _ q: CGPoint) -> CGPoint {
+            let m = (p + q) * 0.5
+            let out = m - c
+            let len = max(0.0001, out.length)
+            return m + out * (bulge * (q - p).length / len)
+        }
+        let tipA = apex + (a - apex) * tip, tipB = apex + (b - apex) * tip
+        let path = CGMutablePath()
+        path.move(to: a)
+        path.addQuadCurve(to: tipA, control: control(a, apex))
+        path.addQuadCurve(to: tipB, control: apex)
+        path.addQuadCurve(to: b, control: control(apex, b))
+        path.closeSubpath()
+        return path
+    }
+
     /// A rounded stroke along a polyline, returned as a fill path.
     static func stroke(_ pts: [CGPoint], width: CGFloat) -> CGPath {
         let p = CGMutablePath()

@@ -154,3 +154,69 @@ public final class GPUSampler {
         return best
     }
 }
+
+public struct StorageUsage: Equatable {
+    public var name: String
+    public var used: UInt64
+    public var total: UInt64
+    public var free: UInt64 { total > used ? total - used : 0 }
+    public var fraction: Double { total == 0 ? 0 : Double(used) / Double(total) }
+}
+
+public final class StorageSampler {
+    public init() {}
+
+    /// Capacity of the volume holding `path` (the startup disk by default). "Free" counts
+    /// purgeable space as available, matching Finder and System Settings → Storage.
+    public func sample(path: String = "/") -> StorageUsage? {
+        let keys: Set<URLResourceKey> = [.volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey,
+                                         .volumeAvailableCapacityKey, .volumeLocalizedNameKey]
+        guard let v = try? URL(fileURLWithPath: path).resourceValues(forKeys: keys),
+              let total = v.volumeTotalCapacity, total > 0 else { return nil }
+        let available = v.volumeAvailableCapacityForImportantUsage.map { UInt64(max(0, $0)) }
+            ?? UInt64(max(0, v.volumeAvailableCapacity ?? 0))
+        let t = UInt64(total)
+        return StorageUsage(name: v.volumeLocalizedName ?? "Macintosh HD", used: t > available ? t - available : 0, total: t)
+    }
+}
+
+public struct DiskIO: Equatable {
+    public var read: Double // bytes per second
+    public var write: Double
+}
+
+public final class DiskIOSampler {
+    private var last: (read: UInt64, write: UInt64, time: TimeInterval)?
+    public init() { _ = sample() }
+
+    /// Read/write throughput across all block storage devices since the previous call.
+    public func sample() -> DiskIO? {
+        guard let totals = Self.totals() else { return nil }
+        let now = ProcessInfo.processInfo.systemUptime
+        defer { last = (totals.read, totals.write, now) }
+        // A disk being ejected makes the totals drop; skip that one sample.
+        guard let last, now > last.time, totals.read >= last.read, totals.write >= last.write else { return nil }
+        let dt = now - last.time
+        return DiskIO(read: Double(totals.read - last.read) / dt, write: Double(totals.write - last.write) / dt)
+    }
+
+    /// Lifetime byte counters from every IOBlockStorageDriver (the source iostat uses).
+    static func totals() -> (read: UInt64, write: UInt64)? {
+        var iterator: io_iterator_t = 0
+        guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("IOBlockStorageDriver"), &iterator) == KERN_SUCCESS
+        else { return nil }
+        defer { IOObjectRelease(iterator) }
+        var read: UInt64 = 0, write: UInt64 = 0, found = false
+        var service = IOIteratorNext(iterator)
+        while service != 0 {
+            if let stats = IORegistryEntryCreateCFProperty(service, "Statistics" as CFString, kCFAllocatorDefault, 0)?
+                .takeRetainedValue() as? [String: Any] {
+                if let r = stats["Bytes (Read)"] as? NSNumber { read &+= r.uint64Value; found = true }
+                if let w = stats["Bytes (Write)"] as? NSNumber { write &+= w.uint64Value }
+            }
+            IOObjectRelease(service)
+            service = IOIteratorNext(iterator)
+        }
+        return found ? (read, write) : nil
+    }
+}

@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>A menu bar pet that runs as fast as your Mac works.</b><br>
-  Cats, dogs, foxes, bunnies and more sprint across your macOS menu bar at the speed of your CPU, GPU, memory or network.
+  Cats, dogs, foxes, bunnies and more sprint across your macOS menu bar at the speed of your CPU, GPU, memory, network or disk.
 </p>
 
 <p align="center">
@@ -35,10 +35,11 @@ Pawformance is a **free, open-source macOS menu bar app that shows your CPU usag
 ## ✨ Features
 
 - 🐾 **Eight animals, three gaits.** Cat, Dog, Corgi, Fox, Bunny, Horse, Cheetah and Hamster. Each gallops, hops or trots with its own build.
-- ⚡ **Speed follows what you care about:** CPU, GPU, memory or network throughput.
+- ⚡ **Speed follows what you care about:** CPU, GPU, memory, network or disk throughput.
 - 💤 **Naps when idle.** Below 5% load your pet curls up with floating z's. Horses doze standing up, like real horses do.
 - 💨 **Speed lines at heavy load**, plus optional **heat colors** (green → orange → red).
 - 📊 **A real system monitor in the popover:** live sparklines, per-core CPU bars, GPU utilization, memory used and total, network up/down, thermal state and uptime.
+- 💾 **Storage at a glance:** startup disk capacity used and free (matching Finder, purgeable space included), a capacity bar that turns red when you're low on space, and live disk read/write activity.
 - 🪶 **Featherlight.** About **1% CPU while sprinting** and under 20 MB of memory (measured on Apple silicon). Frames are rasterized once and swapped in a Core Animation layer. Nothing is redrawn or re-laid out per frame.
 - 🔋 **Energy-aware.** Choose Saver, Balanced or Smooth frame caps. Low Power Mode and Reduce Motion are respected automatically, and the animation stops completely while the display sleeps.
 - 🌗 **Crisp everywhere.** Vector-drawn, so it's sharp on any display and matches light and dark menu bars.
@@ -68,7 +69,7 @@ Pawformance is a **free, open-source macOS menu bar app that shows your CPU usag
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshot-dark.png">
-  <img src="docs/assets/screenshot-light.png" alt="Pawformance popover: the Stats tab with CPU, GPU, memory and network sparklines; the Pack tab to choose an animal; and the Settings tab">
+  <img src="docs/assets/screenshot-light.png" alt="Pawformance popover: the Stats tab with CPU, GPU, memory, network and storage; the Pack tab to choose an animal; and the Settings tab">
 </picture>
 
 ## 📦 Install
@@ -96,7 +97,7 @@ Requires macOS 13 Ventura or later. Universal binary for Apple silicon and Intel
 
 ## ⚙️ How it works
 
-Pawformance reads the same kernel counters Activity Monitor uses (`host_processor_info`, `host_statistics64`, IOKit accelerator statistics and interface byte counters) once per second. It maps the chosen load onto a stride rate: a gentle trot at idle, a full sprint at 100%.
+Pawformance reads the same kernel counters Activity Monitor uses (`host_processor_info`, `host_statistics64`, IOKit accelerator and block-storage statistics, and interface byte counters) once per second. Disk capacity is checked every 15 seconds. It maps the chosen load onto a stride rate: a gentle trot at idle, a full sprint at 100%.
 
 The animals aren't sprite sheets. Each one is a set of proportions (body length, leg segments, ear and tail style) fed to a small **procedural animation rig**:
 
@@ -113,9 +114,10 @@ That makes every runner resolution-independent and smooth (12 frames per stride)
 | --- | --- |
 | Price | Free, MIT licensed |
 | Animals | 8 built in, add more with a pull request |
-| Speed source | CPU, GPU, memory or network |
+| Speed source | CPU, GPU, memory, network or disk |
+| Storage | Capacity used and free, disk read/write |
 | Idle behaviour | Naps (with z's) |
-| Stats | Per-core CPU, GPU, memory, network, thermals, uptime |
+| Stats | Per-core CPU, GPU, memory, network, storage, thermals, uptime |
 | Own CPU usage | About 1% at full sprint |
 | Telemetry | None |
 
@@ -149,6 +151,12 @@ From per-core tick counters (`user + system + nice` over the total) since the pr
 <summary><b>Why does macOS say it can't verify the developer?</b></summary>
 
 Builds are ad-hoc signed, not notarized. See the note under Install. The release workflow already supports Developer ID signing and notarization once a certificate is added.
+</details>
+
+<details>
+<summary><b>How is storage measured?</b></summary>
+
+Capacity comes from the startup volume ("Macintosh HD"). Free space includes purgeable space, the same "Available" figure Finder and System Settings show, and disk sizes use decimal units like Finder. Disk activity is the read + write throughput of all block storage devices, from the counters `iostat` uses.
 </details>
 
 <details>

@@ -227,7 +227,8 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
             if button.imagePosition != .imageOnly { button.imagePosition = .imageOnly }
         }
         let gpu = s.gpu.map { " · GPU \(Format.percent($0))" } ?? ""
-        let tip = "\(settings.species.name) · CPU \(Format.percent(s.cpu))\(gpu) · Memory \(Format.percent(s.memory)) · ↓\(Format.rate(s.netDown)) ↑\(Format.rate(s.netUp))"
+        let disk = s.storageTotal > 0 ? " · Storage \(Format.percent(s.storage)) used" : ""
+        let tip = "\(settings.species.name) · CPU \(Format.percent(s.cpu))\(gpu) · Memory \(Format.percent(s.memory)) · ↓\(Format.rate(s.netDown)) ↑\(Format.rate(s.netUp))\(disk)"
         if button.toolTip != tip { button.toolTip = tip }
         button.setAccessibilityLabel("Pawformance, \(settings.metric.title) \(s.label(settings.metric))")
         positionRunner()
@@ -341,6 +342,14 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         }
         follows.submenu = sub
         menu.addItem(follows)
+        let snap = monitor.snapshot
+        if snap.storageTotal > 0 {
+            let info = NSMenuItem(title: "\(snap.storageName): \(Format.storage(snap.storageUsed)) of \(Format.storage(snap.storageTotal)) used (\(Format.storage(snap.storageFree)) free)",
+                                  action: nil, keyEquivalent: "")
+            info.image = NSImage(systemSymbolName: "internaldrive", accessibilityDescription: "Storage")
+            info.isEnabled = false
+            menu.addItem(info)
+        }
         let label = NSMenuItem(title: "Show Value", action: #selector(toggleLabel), keyEquivalent: "")
         label.target = self
         label.state = settings.showLabel ? .on : .off
