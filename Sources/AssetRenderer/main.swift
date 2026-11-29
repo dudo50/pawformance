@@ -15,6 +15,9 @@ case "contact":
     Assets.contactSheet(to: root.appendingPathComponent("contact.png"))
 case "zoom":
     Assets.contactSheet(to: root.appendingPathComponent("zoom.png"), zoom: true)
+case "large":
+    let only = CommandLine.arguments.count > 3 ? Array(CommandLine.arguments.dropFirst(3)) : nil
+    Assets.largeSheet(to: root.appendingPathComponent("large.png"), only: only)
 case "tricks":
     Assets.trickSheet(to: root.appendingPathComponent("tricks.png"))
 case "quirks":

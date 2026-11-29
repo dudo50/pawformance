@@ -76,6 +76,8 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     /// Frame caches for other colours (e.g. the light and dark menu bar), so flipping between
     /// them costs nothing after the first time.
     private var colorStash: [CGColor: [String: [CGImage]]] = [:]
+    /// Big coloured frames for the popover preview, rasterized once per frame.
+    private var previewCache: [String: [Int: NSImage]] = [:]
     private var frameSpecies = ""
     private var frameFlip = false
     private var frameColor = CGColor(gray: 0, alpha: 1)
@@ -286,6 +288,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         let color = bucket == 0 ? menuBarColor : [NSColor.systemGreen, .systemOrange, .systemRed][bucket - 1].cgColor
         let sameLook = sprite.species.id == frameSpecies && settings.faceLeft == frameFlip
         guard !sameLook || color != frameColor else { return }
+        if !sameLook { previewCache.removeAll() }
         if sameLook {
             colorStash[frameColor] = frameCache
             frameCache = colorStash.removeValue(forKey: color) ?? [:]
@@ -397,7 +400,14 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         let tricks = currentTrick.flatMap { sprite.tricks[$0] } ?? []
         let frames = shownMode == "nap" ? sprite.nap : shownMode == "turbo" ? sprite.turbo : shownMode == "trick" ? tricks : sprite.run
         guard frames.indices.contains(shownFrame) else { return }
-        runner.image = RunnerSprite.image(frames[shownFrame], height: 54, color: .paw, template: false, flip: settings.faceLeft)
+        let set = shownMode == "trick" ? "trick." + (currentTrick?.rawValue ?? "") : shownMode
+        if let cached = previewCache[set]?[shownFrame] {
+            runner.image = cached
+        } else {
+            let image = RunnerSprite.bitmapImage(frames[shownFrame], height: 54, color: .paw, template: false, flip: settings.faceLeft)
+            previewCache[set, default: [:]][shownFrame] = image
+            runner.image = image
+        }
         runner.strideRate = rate
         runner.napping = napping
     }

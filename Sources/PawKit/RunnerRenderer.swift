@@ -11,18 +11,20 @@ public struct SpriteFrame {
     public var holes: [CGPath] = []
     /// Decorations: speed lines, sleepy z's.
     public var accents: [CGPath] = []
+    /// Crisp, faint props that must not be smoothed (the hamster wheel's thin spokes).
+    public var props: [CGPath] = []
     /// Top of the head, used to place decorations.
     public var anchor: CGPoint = .zero
 
     public var bounds: CGRect {
-        (solid + faint).reduce(CGRect.null) { $0.union($1.boundingBoxOfPath) }
+        (solid + faint + props).reduce(CGRect.null) { $0.union($1.boundingBoxOfPath) }
     }
 
     func transformed(_ t: CGAffineTransform) -> SpriteFrame {
         var t = t
         func map(_ ps: [CGPath]) -> [CGPath] { ps.compactMap { $0.copy(using: &t) } }
         return SpriteFrame(solid: map(solid), faint: map(faint), holes: map(holes), accents: map(accents),
-                           anchor: anchor.applying(t))
+                           props: map(props), anchor: anchor.applying(t))
     }
 }
 
@@ -137,15 +139,17 @@ public enum RunnerRenderer {
         let tailBase = hip + CGPoint(x: -s.hipRadius * 0.82, y: s.hipRadius * 0.42).rotated(p.pitch)
         addTail(to: &f, s, base: tailBase, pitch: p.pitch, t: p.tailT, asleep: false)
 
-        f.solid.append(bodyOutline(s, hip: hip, length: p.length, pitch: p.pitch, arch: p.arch))
-        if s.spots { addSpots(to: &f, s, hip: hip, length: p.length, pitch: p.pitch, arch: p.arch) }
-        f.solid += nearShapes.flatMap { $0 }
-
-        // Head and neck.
+        // Body, neck and head as ONE continuous outline, the way an illustrator draws it: rump,
+        // belly, chest, up the throat, round the chin and nose, over the poll and down the crest.
         let neckBase = shoulder + CGPoint(x: s.chestRadius * 0.25, y: s.chestRadius * 0.3).rotated(p.pitch)
         let headC = neckBase + Geo.polar(p.neckDir, s.neckLength)
+        var outline = bodyPoints(s, hip: hip, length: p.length, pitch: p.pitch, arch: p.arch)
+        outline.replaceSubrange(6...6, with: neckHeadChain(s, neckBase: neckBase, headC: headC, headAngle: p.headAngle))
+        f.solid.append(Geo.smoothClosed(outline))
+        if s.spots { addSpots(to: &f, s, hip: hip, length: p.length, pitch: p.pitch, arch: p.arch) }
+        f.solid += nearShapes.flatMap { $0 }
         addHead(to: &f, s, headC: headC, headAngle: p.headAngle, neckBase: neckBase, neckDir: p.neckDir,
-                t: p.earT, asleep: p.asleep, tongue: p.tongue, cheeksBoost: p.cheeksBoost)
+                t: p.earT, asleep: p.asleep, tongue: p.tongue, cheeksBoost: p.cheeksBoost, inSilhouette: true)
         f.anchor = headC + CGPoint(x: -s.headRadius * 0.3, y: s.headRadius)
 
         // Pin the lowest paw to the ground and add airtime; never dip below the ground.
@@ -164,33 +168,65 @@ public enum RunnerRenderer {
     private static func legShapes(_ l: Leg, _ s: Species) -> [CGPath] {
         let mid = (s.legTop + s.legBottom) / 2
         var shapes: [CGPath] = []
-        // Muscle: a cone from deep inside the body that tapers into the leg, so legs grow out
-        // of the torso instead of being stuck onto it.
-        if l.front {
-            let top = l.root + CGPoint(x: -0.15, y: s.legDrop + s.chestRadius * 0.15)
-            shapes.append(Geo.capsule(top, s.chestRadius * 0.52, l.root + Geo.down(l.upperAngle, s.frontUpper * 0.42), s.legTop * 0.98))
+        _ = mid
+        // The limb itself: forearm or gaskin tapering to a slim cannon, a small wrist knob, and on
+        // hind legs the pointed hock that makes a leg read as an animal's.
+        let widths: [CGFloat] = l.front
+            ? [s.legTop * 1.5, s.legTop * 1.02, s.legTop * 0.66, s.legBottom * 0.86, s.legBottom * 0.96]
+            : [s.legTop * 1.85, s.legTop * 1.0, s.legTop * 0.56, s.legBottom * 0.8, s.legBottom * 0.92]
+        shapes.append(limbOutline(l.root, l.knee, l.foot, widths: widths, hock: l.front ? 0 : s.legTop * 0.42))
+        let fwd = Geo.polar(l.lowerAngle), up = Geo.polar(l.lowerAngle + .pi / 2)
+        if s.hooves {
+            // Hoof: narrow at the coronet, flaring to a flat sole, toe angled forward.
+            let k = s.paw * 1.1
+            let c = l.foot - up * (k * 0.35)
+            shapes.append(Geo.smoothClosed([
+                c + fwd * (-0.4 * k) + up * (0.5 * k), c + fwd * (0.42 * k) + up * (0.5 * k),
+                c + fwd * (0.95 * k) + up * (-0.52 * k), c + fwd * (-0.62 * k) + up * (-0.52 * k),
+            ], tension: 0.35))
         } else {
-            let top = l.root + CGPoint(x: 0.1, y: s.legDrop + s.hipRadius * 0.1)
-            shapes.append(Geo.capsule(top, s.hipRadius * 0.7, l.root + Geo.down(l.upperAngle, s.hindUpper * 0.45), s.legTop * 1.1))
+            // Paw: a sleek oval along the ground when planted, curling when the leg folds. Big
+            // feet get longer, not rounder.
+            let big = l.front ? 1 : s.hindPaw
+            let rx = s.paw * 1.2 * big, ry = s.paw * 0.72 * (1 + (big - 1) * 0.25)
+            shapes.append(Geo.ellipse(l.foot + fwd * (rx * 0.42), rx: rx, ry: ry, angle: l.lowerAngle))
         }
-        shapes.append(Geo.capsule(l.root, s.legTop * (l.front ? 1 : 1.08), l.knee, mid))
-        shapes.append(Geo.capsule(l.knee, mid * 0.92, l.foot, s.legBottom))
-        // Paw: an oval along the ground when planted, curling when the leg folds. Big feet get
-        // longer, not rounder.
-        let big = l.front ? 1 : s.hindPaw
-        let rx = s.paw * 1.25 * big, ry = s.paw * 0.78 * (1 + (big - 1) * 0.25)
-        shapes.append(Geo.ellipse(l.foot + Geo.polar(l.lowerAngle, rx * 0.45), rx: rx, ry: ry, angle: l.lowerAngle))
         return shapes
+    }
+
+    /// A smooth limb outline through root → knee → foot with the given half-widths at root,
+    /// upper middle, knee, lower middle and foot. `hock` pushes the back of the knee out into a point.
+    private static func limbOutline(_ root: CGPoint, _ knee: CGPoint, _ foot: CGPoint, widths w: [CGFloat], hock: CGFloat) -> CGPath {
+        // The top starts well inside the body so the leg never leaves a nub on the belly line.
+        let upDir = root - knee, upLen = max(0.0001, upDir.length)
+        let buried = root + upDir * (w[0] * 0.55 / upLen)
+        let centre = [buried, root, root + (knee - root) * 0.4, knee, knee + (foot - knee) * 0.5, foot]
+        let widths = [w[0] * 0.9] + w
+        var front: [CGPoint] = [], back: [CGPoint] = []
+        for i in 0..<centre.count {
+            let a = centre[max(0, i - 1)], b = centre[min(centre.count - 1, i + 1)]
+            let d = b - a, len = max(0.0001, d.length)
+            let n = CGPoint(x: -d.y / len, y: d.x / len) // left of the direction of travel = forward side
+            front.append(centre[i] + n * widths[i])
+            back.append(centre[i] - n * (widths[i] + (i == 3 ? hock : 0)))
+        }
+        return Geo.smoothClosed(front + back.reversed(), tension: 0.85)
     }
 
     /// The torso as one smooth outline through anatomical landmarks.
     static func bodyOutline(_ s: Species, hip: CGPoint, length L: CGFloat, pitch: CGFloat, arch: CGFloat,
                             breath: CGFloat = 1) -> CGPath {
+        Geo.smoothClosed(bodyPoints(s, hip: hip, length: L, pitch: pitch, arch: arch, breath: breath))
+    }
+
+    /// Torso landmarks, counter-clockwise from the rump. Index 6 is the base of the neck.
+    static func bodyPoints(_ s: Species, hip: CGPoint, length L: CGFloat, pitch: CGFloat, arch: CGFloat,
+                           breath: CGFloat = 1) -> [CGPoint] {
         let rh = s.hipRadius * breath, rc = s.chestRadius * breath
         let small = min(rh, rc)
         let fwd = Geo.polar(pitch), up = Geo.polar(pitch + .pi / 2)
         func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { hip + fwd * x + up * y }
-        return Geo.smoothClosed([
+        return [
             p(-rh * 1.0, rh * 0.05),                                  // rump, rear
             p(-rh * 0.62, -rh * 0.74),                                // seat
             p(rh * 0.5, -rh * 0.86),                                  // groin
@@ -202,7 +238,36 @@ public enum RunnerRenderer {
             p(L * 0.5, small * s.backLine + arch),                    // back
             p(rh * 0.15, rh * 0.98),                                  // croup
             p(-rh * 0.72, rh * 0.7),                                  // top of the rump
-        ])
+        ]
+    }
+
+    /// The neck and head part of the outline: up the throat, round the species' head profile from
+    /// chin to nose to poll, then down the (arched) crest.
+    static func neckHeadChain(_ s: Species, neckBase: CGPoint, headC: CGPoint, headAngle: CGFloat) -> [CGPoint] {
+        let R = s.headRadius
+        let toHead = headC - neckBase, L = max(0.001, toHead.length)
+        let dir = toHead * (1 / L), perp = CGPoint(x: -dir.y, y: dir.x)
+        let rootW = max(s.neckWidth * 1.1, s.chestRadius * 0.72), topW = s.neckWidth * 0.85
+        func width(_ u: CGFloat) -> CGFloat { rootW + (topW - rootW) * u }
+        let tilt = headAngle + s.headTilt
+        func local(_ p: CGPoint) -> CGPoint { headC + (p * R).rotated(tilt) }
+
+        var chain = [CGFloat(0.3), 0.7].map { u in neckBase + dir * (L * u) - perp * (width(u) * 0.95) }
+        // The profile is drawn clockwise from the back of the skull; walk it the other way and
+        // skip the part hidden inside the neck.
+        let rev = Array(s.headShape.reversed())
+        let visible: (CGPoint) -> Bool = { $0.x > -0.7 }
+        if let end = rev.indices.first(where: { !visible(rev[$0]) && visible(rev[($0 + 1) % rev.count]) }) {
+            var i = (end + 1) % rev.count
+            repeat {
+                chain.append(local(rev[i]))
+                i = (i + 1) % rev.count
+            } while visible(rev[i]) && i != (end + 1) % rev.count
+        }
+        chain += [CGFloat(0.7), 0.3].map { u in
+            neckBase + dir * (L * u) + perp * (width(u) + s.crest * rootW * 4 * u * (1 - u))
+        }
+        return chain
     }
 
     private static func addSpots(to f: inout SpriteFrame, _ s: Species, hip: CGPoint, length L: CGFloat,
@@ -246,7 +311,7 @@ public enum RunnerRenderer {
         for k in 0..<6 {
             wheel.append(Geo.stroke([c, c + Geo.polar(angle + CGFloat(k) * tau / 6, r)], width: 0.2))
         }
-        f.faint = wheel + f.faint
+        f.props = wheel + f.props
         return f
     }
 
@@ -648,7 +713,7 @@ public enum RunnerRenderer {
 
     private static func addHead(to f: inout SpriteFrame, _ s: Species, headC: CGPoint, headAngle: CGFloat,
                                 neckBase: CGPoint, neckDir: CGFloat, t: CGFloat, asleep: Bool, tongue: Bool,
-                                cheeksBoost: CGFloat = 0) {
+                                cheeksBoost: CGFloat = 0, inSilhouette: Bool = false) {
         let R = s.headRadius
         func head(_ p: CGPoint) -> CGPoint { headC + p.rotated(headAngle) }
 
@@ -664,9 +729,9 @@ public enum RunnerRenderer {
                 if isFar { f.faint.append(ear) } else { f.solid.append(ear) }
             }
         case let .floppy(length, width):
-            let root = head(Geo.polar(1.95, R * 0.72))
-            let flap = asleep ? 0 : 0.45 * sin(tau * t + 0.5)
-            let angle = asleep ? CGFloat.pi + 1.3 : CGFloat.pi - 0.15 + flap + headAngle
+            let root = head(Geo.polar(2.35, R * 0.5))
+            let flap = asleep ? 0 : 0.32 * sin(tau * t + 0.5)
+            let angle = asleep ? CGFloat.pi + 1.3 : CGFloat.pi + 0.8 + flap + headAngle
             let tip = root + Geo.polar(angle, length)
             let side = Geo.polar(angle + .pi / 2, width * 0.9)
             f.solid.append(Geo.leaf(root + side * 0.6, tip, root - side * 0.6, bulge: 0.35, tip: 0.3))
@@ -690,52 +755,53 @@ public enum RunnerRenderer {
             break
         }
 
-        // Neck: thick where it meets the chest, slimmer at the head.
-        let neckRoot = max(s.neckWidth, s.chestRadius * 0.6)
-        f.solid.append(Geo.capsule(neckBase, neckRoot, headC + Geo.polar(neckDir, -R * 0.25), s.neckWidth * 0.9))
+        // Neck: thick where it meets the chest, tapering to the head, arched along the crest.
+        let toHead = headC - neckBase, neckLen = max(0.001, toHead.length)
+        let dir = toHead * (1 / neckLen), perp = CGPoint(x: -dir.y, y: dir.x)
+        let rootW = max(s.neckWidth * 1.1, s.chestRadius * 0.72), topW = s.neckWidth * 0.85
+        let mid = neckBase + dir * (neckLen * 0.5)
+        if !inSilhouette { f.solid.append(Geo.smoothClosed([
+            neckBase + perp * rootW - dir * (rootW * 0.4),
+            mid + perp * ((rootW + topW) * 0.5 + s.crest * rootW),
+            headC + perp * (R * 0.68) - dir * (R * 0.35),
+            headC - perp * (R * 0.7) - dir * (R * 0.1),
+            mid - perp * ((rootW + topW) * 0.45),
+            neckBase - perp * (rootW * 1.05) + dir * (rootW * 0.15),
+        ])) }
 
-        // Cranium, cheeks, muzzle and jaw.
-        f.solid.append(Geo.circle(headC, R))
-        let cheek = s.cheeks + cheeksBoost
-        if cheek > 0 {
-            f.solid.append(Geo.circle(head(Geo.polar(-0.85, R * (0.42 + 0.12 * cheeksBoost))), R * (0.6 + 0.22 * cheek)))
-        }
-        let snoutDir = headAngle + s.snoutAngle
-        let snoutEnd = headC + Geo.polar(snoutDir, R * 0.55 + s.snoutLength)
-        f.solid.append(Geo.capsule(headC + Geo.polar(snoutDir, R * 0.3), R * 0.62, snoutEnd, s.snoutRadius))
-        let down = snoutDir - .pi / 2
-        if s.jaw > 0 {
-            let chin = snoutEnd + Geo.polar(down, s.snoutRadius * 0.5) + Geo.polar(snoutDir, -s.snoutRadius * 0.9)
-            f.solid.append(Geo.capsule(headC + Geo.polar(down, R * 0.3), R * 0.58, chin, s.snoutRadius * 0.55 * s.jaw))
+        // The head: one traced profile per species.
+        let tilt = headAngle + s.headTilt
+        func local(_ p: CGPoint) -> CGPoint { headC + (p * R).rotated(tilt) }
+        if !inSilhouette { f.solid.append(Geo.smoothClosed(s.headShape.map(local))) }
+        if cheeksBoost > 0 {
+            f.solid.append(Geo.circle(local(CGPoint(x: 0.42, y: -0.42 - 0.12 * cheeksBoost)), R * (0.55 + 0.3 * cheeksBoost)))
         }
         if tongue {
             // Panting: the tongue lolls out of the side of the mouth and flaps.
-            let mouth = snoutEnd + Geo.polar(down, s.snoutRadius * 0.55) + Geo.polar(snoutDir, -s.snoutRadius * 0.7)
-            let dir = snoutDir - 1.75 + 0.25 * sin(tau * t * 2)
-            f.solid.append(Geo.capsule(mouth, s.snoutRadius * 0.38, mouth + Geo.polar(dir, s.snoutRadius * 1.5), s.snoutRadius * 0.5))
+            let mouth = local(s.mouthAt)
+            let dir = tilt - 1.6 + 0.25 * sin(tau * t * 2)
+            f.solid.append(Geo.capsule(mouth, R * 0.17, mouth + Geo.polar(dir, R * 0.62), R * 0.22))
         }
 
         if s.mane {
-            // Tufts streaming back along the neck, plus a forelock.
-            let perp = neckDir + .pi / 2
-            for i in 0..<5 {
-                let u = 0.12 + CGFloat(i) * 0.19
-                let wave = asleep ? 0 : 0.22 * sin(tau * t - CGFloat(i) * 0.9)
-                let p = neckBase + Geo.polar(neckDir, s.neckLength * u) + Geo.polar(perp, s.neckWidth * (0.95 - u * 0.25))
-                let apex = p + Geo.polar(neckDir + 2.45 + wave, 2.1 - u * 0.6)
-                f.solid.append(Geo.leaf(p + Geo.polar(neckDir, 0.7), apex, p - Geo.polar(neckDir, 0.7), bulge: 0.2, tip: 0.2))
+            // A smooth band of mane along the crest, lifting a little in the wind.
+            let wave = asleep ? 0 : 0.12 * sin(tau * t)
+            let steps = 8
+            let pts = (0...steps).map { i -> CGPoint in
+                let u = CGFloat(i) / CGFloat(steps)
+                let along = neckBase + (headC - neckBase) * (0.05 + 0.85 * u)
+                let width = (rootW + (topW - rootW) * u) * (1 + s.crest * 4 * u * (1 - u))
+                return along + perp * (width * 0.92 + 0.15 + wave * u) - dir * (0.35 * u)
             }
-            let crown = head(Geo.polar(1.7, R * 0.95))
-            f.solid.append(Geo.leaf(crown + Geo.polar(headAngle + 2.6, 0.4), crown + Geo.polar(headAngle + 0.4, 1.3),
-                                    crown + Geo.polar(headAngle - 0.6, 0.4), bulge: 0.15, tip: 0.2))
+            f.solid += Geo.tube(pts, (0...steps).map { 0.42 + 0.18 * sin(.pi * CGFloat($0) / CGFloat(steps)) })
         }
 
         // Eye: an almond cut-out, or a sleepy slit.
-        let eye = head(CGPoint(x: R * 0.38, y: R * 0.22))
+        let eye = local(s.eyeAt)
         if asleep {
             f.holes.append(Geo.stroke([eye + CGPoint(x: -0.5, y: 0.08), eye + CGPoint(x: 0, y: -0.12), eye + CGPoint(x: 0.5, y: 0.08)], width: 0.26))
         } else {
-            f.holes.append(Geo.ellipse(eye, rx: s.eyeRadius * 1.1, ry: s.eyeRadius * 0.95, angle: headAngle + 0.3))
+            f.holes.append(Geo.ellipse(eye, rx: s.eyeRadius * 1.15, ry: s.eyeRadius * 0.9, angle: tilt + 0.25))
         }
     }
 
@@ -774,11 +840,12 @@ public enum RunnerRenderer {
             f.solid.append(Geo.circle(c, radius))
             f.solid.append(Geo.circle(c + CGPoint(x: -radius * 0.35, y: radius * 0.3), radius * 0.62))
         case let .flowing(length, width):
-            let pts = Geo.walk(from: base, length: length, steps: steps) { u in
-                if asleep { return .pi + 0.05 - 0.25 * u }
-                return .pi - 0.15 + 0.85 * u + pitch + 0.2 * sin(tau * t - u * 3)
+            // One flowing mass of hair from a short dock, with two finer wisps trailing off the end.
+            let main = Geo.walk(from: base, length: length, steps: steps) { u in
+                if asleep { return .pi + 1.2 - 0.15 * u }
+                return .pi - 0.25 + 0.8 * u + pitch + 0.2 * sin(tau * t - u * 3)
             }
-            f.solid += Geo.tube(pts, radii { width * (0.75 + 0.55 * sin(.pi * $0)) * (1 - 0.45 * $0) })
+            f.solid += Geo.tube(main, radii { width * (0.62 + 0.6 * sin(.pi * min(1, $0 * 1.1))) * (1 - 0.62 * $0) + 0.04 })
         case .none:
             break
         }

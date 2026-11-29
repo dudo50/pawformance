@@ -474,7 +474,7 @@ struct PackView: View {
     var onTrick: (Species.Trick?) -> Void = { _ in }
 
     private static let thumbnails: [String: NSImage] = Dictionary(uniqueKeysWithValues: Species.all.map {
-        ($0.id, RunnerSprite.image(RunnerSprite(species: $0).run[2], height: 40, color: .labelColor, template: true))
+        ($0.id, RunnerSprite.bitmapImage(RunnerSprite(species: $0).run[2], height: 40, color: .black, template: true))
     })
 
     var body: some View {

@@ -1,3 +1,4 @@
+import Accelerate
 import CoreGraphics
 import Foundation
 #if canImport(AppKit)
@@ -107,10 +108,19 @@ public final class RunnerSprite {
 
     // MARK: Drawing
 
+    /// Radius, in canvas units, of the fillets that blend body parts into one silhouette.
+    public static var fillet: CGFloat = 0.52
+
     /// Draws `frame` scaled into `rect`, keeping aspect ratio.
+    ///
+    /// Each layer is rendered as one smoothed silhouette rather than a pile of shapes: the parts
+    /// are filled into a supersampled mask, blurred and re-thresholded (a morphological closing),
+    /// and the result is merged with the original so creases fill in while thin details survive.
     public static func draw(_ frame: SpriteFrame, in ctx: CGContext, rect: CGRect, color: CGColor,
                             flip: Bool = false, faintAlpha: CGFloat = 0.45, accentAlpha: CGFloat = 0.8) {
         ctx.saveGState()
+        let device = ctx.userSpaceToDeviceSpaceTransform
+        let deviceScale = max(1, hypot(device.a, device.b))
         let s = min(rect.width / canvas.width, rect.height / canvas.height)
         ctx.translateBy(x: rect.minX + (rect.width - canvas.width * s) / 2,
                         y: rect.minY + (rect.height - canvas.height * s) / 2)
@@ -119,20 +129,35 @@ public final class RunnerSprite {
             ctx.translateBy(x: canvas.width, y: 0)
             ctx.scaleBy(x: -1, y: 1)
         }
+        let area = CGRect(origin: .zero, size: canvas)
+        let pxPerUnit = s * deviceScale
         let opaque = color.copy(alpha: 1) ?? color
+        ctx.interpolationQuality = .high
         ctx.setAlpha(color.alpha)
         ctx.beginTransparencyLayer(auxiliaryInfo: nil)
 
-        // Far legs in their own layer so overlapping joints don't double up.
-        ctx.setAlpha(faintAlpha)
-        ctx.beginTransparencyLayer(auxiliaryInfo: nil)
-        ctx.setFillColor(opaque)
-        for p in frame.faint { ctx.addPath(p); ctx.fillPath() }
-        ctx.endTransparencyLayer()
-        ctx.setAlpha(1)
+        func paint(_ paths: [CGPath], alpha: CGFloat) {
+            guard let mask = silhouette(paths, pxPerUnit: pxPerUnit) else { return }
+            ctx.saveGState()
+            ctx.setAlpha(alpha)
+            ctx.clip(to: area, mask: mask)
+            ctx.setFillColor(opaque)
+            ctx.fill(area)
+            ctx.restoreGState()
+        }
 
-        ctx.setFillColor(opaque)
-        for p in frame.solid { ctx.addPath(p); ctx.fillPath() }
+        // Far legs first, semi-transparent, then crisp props, then the body on top.
+        paint(frame.faint, alpha: faintAlpha)
+        if !frame.props.isEmpty {
+            ctx.setAlpha(faintAlpha)
+            ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+            ctx.setFillColor(opaque)
+            for p in frame.props { ctx.addPath(p); ctx.fillPath() }
+            ctx.endTransparencyLayer()
+            ctx.setAlpha(1)
+        }
+        paint(frame.solid, alpha: 1)
+
         ctx.setBlendMode(.clear)
         for p in frame.holes { ctx.addPath(p); ctx.fillPath() }
         ctx.setBlendMode(.normal)
@@ -145,6 +170,61 @@ public final class RunnerSprite {
 
         ctx.endTransparencyLayer()
         ctx.restoreGState()
+    }
+
+    /// A grayscale mask of `paths` (in canvas units) at `pxPerUnit`, with creases filled in.
+    static func silhouette(_ paths: [CGPath], pxPerUnit: CGFloat) -> CGImage? {
+        guard !paths.isEmpty, pxPerUnit > 0 else { return nil }
+        let targetW = canvas.width * pxPerUnit, targetH = canvas.height * pxPerUnit
+        // Supersample (up to 4×) so the closing can be antialiased on the way back down.
+        let ss = max(1, min(4, (4_000_000 / max(1, targetW * targetH)).squareRoot()))
+        let k = pxPerUnit * ss
+        let W = Int((canvas.width * k).rounded(.up)), H = Int((canvas.height * k).rounded(.up))
+        let rowBytes = (W + 15) & ~15
+        let gray = CGColorSpaceCreateDeviceGray()
+        guard let big = CGContext(data: nil, width: W, height: H, bitsPerComponent: 8, bytesPerRow: rowBytes,
+                                  space: gray, bitmapInfo: CGImageAlphaInfo.none.rawValue),
+              let data = big.data else { return nil }
+        big.scaleBy(x: k, y: k)
+        big.setFillColor(gray: 1, alpha: 1)
+        for p in paths { big.addPath(p); big.fillPath() }
+
+        let radius = Int((fillet * k).rounded())
+        if radius >= 1 { close(data, width: W, height: H, rowBytes: rowBytes, radius: radius) }
+
+        guard let hi = big.makeImage() else { return nil }
+        guard ss > 1.01 else { return hi }
+        let w = Int(targetW.rounded(.up)), h = Int(targetH.rounded(.up))
+        guard let small = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+                                    space: gray, bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return hi }
+        small.interpolationQuality = .high
+        small.draw(hi, in: CGRect(x: 0, y: 0, width: w, height: h))
+        return small.makeImage()
+    }
+
+    /// In place: result = max(original, threshold(blur(original))). Fills concave creases where
+    /// parts meet without eroding thin parts or tips.
+    private static func close(_ data: UnsafeMutableRawPointer, width W: Int, height H: Int, rowBytes: Int, radius: Int) {
+        let count = rowBytes * H
+        let a = UnsafeMutableRawPointer.allocate(byteCount: count, alignment: 16)
+        let b = UnsafeMutableRawPointer.allocate(byteCount: count, alignment: 16)
+        defer { a.deallocate(); b.deallocate() }
+        var src = vImage_Buffer(data: data, height: vImagePixelCount(H), width: vImagePixelCount(W), rowBytes: rowBytes)
+        var tmp = vImage_Buffer(data: a, height: vImagePixelCount(H), width: vImagePixelCount(W), rowBytes: rowBytes)
+        var out = vImage_Buffer(data: b, height: vImagePixelCount(H), width: vImagePixelCount(W), rowBytes: rowBytes)
+        let kernel = UInt32(radius * 2 + 1)
+        let flags = vImage_Flags(kvImageEdgeExtend)
+        vImageTentConvolve_Planar8(&src, &tmp, nil, 0, 0, kernel, kernel, 0, flags)
+        vImageTentConvolve_Planar8(&tmp, &out, nil, 0, 0, kernel, kernel, 0, flags)
+        // Soft threshold just below 50% (a hair of dilation), then keep the brighter of the two.
+        var lut = [UInt8](repeating: 0, count: 256)
+        for i in 0..<256 { lut[i] = UInt8(max(0, min(255, (Double(i) - 112) * 255 / 28 + 0))) }
+        let o = data.assumingMemoryBound(to: UInt8.self)
+        let blurred = b.assumingMemoryBound(to: UInt8.self)
+        for i in 0..<count {
+            let v = lut[Int(blurred[i])]
+            if v > o[i] { o[i] = v }
+        }
     }
 
     /// A pre-rasterized frame for swapping into a CALayer (`scale` = pixels per point).

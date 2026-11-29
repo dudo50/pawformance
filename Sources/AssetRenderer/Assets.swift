@@ -35,6 +35,25 @@ enum Assets {
         bmp.savePNG(url)
     }
 
+    /// Large portraits: two moments of the stride per animal, for judging the drawing itself.
+    static func largeSheet(to url: URL, only: [String]? = nil) {
+        let list = Species.all.filter { only == nil || only!.contains($0.id) }
+        let cell = CGSize(width: 520, height: 300)
+        let bmp = Bitmap(Int(cell.width) * 2, Int(cell.height) * list.count)
+        bmp.fill(.hex(0xFFFFFF))
+        for (r, species) in list.enumerated() {
+            let sprite = RunnerSprite(species: species)
+            let y = CGFloat(list.count - 1 - r) * cell.height
+            for (c, f) in [3, 9].enumerated() {
+                let rect = CGRect(x: CGFloat(c) * cell.width, y: y, width: cell.width, height: cell.height)
+                bmp.fill(.hex(c == 0 ? 0xF6F6F8 : 0xEFEFF3), rect)
+                RunnerSprite.draw(sprite.run[f], in: bmp.ctx, rect: rect.insetBy(dx: 6, dy: 6), color: ink)
+            }
+            bmp.text(species.name, at: CGPoint(x: 10, y: y + cell.height - 24), size: 16, weight: .semibold, color: .darkGray)
+        }
+        bmp.savePNG(url)
+    }
+
     /// Every frame-based trick of every animal, five moments each.
     static func trickSheet(to url: URL) {
         let pairs = Species.all.flatMap { s in s.tricks.filter { $0 != .zoomies }.map { (s, $0) } }

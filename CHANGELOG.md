@@ -4,6 +4,15 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+### Changed
+- 🎨 Every animal redrawn to look hand-illustrated:
+  - Body, neck and head are one continuous outline (rump, belly, chest, throat, chin, nose, poll, crest) instead of stacked shapes.
+  - A head profile for each species: a cat's round skull, a dog's stop and square muzzle, a fox's pointed muzzle and cheek ruff, a horse's long wedge-shaped head and jowl.
+  - Anatomical legs: forearm and gaskin tapering to slim cannons, wrists and pointed hocks, sleeker paws, hooves for the horse.
+  - Joins are smoothed into one silhouette, with leggier, more natural proportions.
+  - The horse has a proper arched neck, a band of mane and a flowing tail, and the dog's ears hang naturally.
+- The popover preview and Pack thumbnails are rendered once and cached.
+
 ## [1.3.0] - 2026-11-29
 
 ### Added
