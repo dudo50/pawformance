@@ -36,6 +36,39 @@ public struct Species: Identifiable, Hashable, Sendable, CustomStringConvertible
         case none
     }
 
+    /// A signature move, played every minute or two (and when you click the pet).
+    public enum Trick: String, Hashable, Sendable {
+        /// A sudden burst of top speed with speed lines.
+        case zoomies
+        /// Front down, rump up, tail wagging.
+        case playBow
+        /// A high, arcing dive, nose first, like a fox hunting mice under snow.
+        case pounce
+        /// A joyful jump with a mid-air twist and kick.
+        case binky
+        /// Up on the hind legs, front hooves pawing the air.
+        case rear
+        /// Running so fast in the wheel that it goes all the way around.
+        case loop
+        /// A long front stretch, then a back-leg stretch.
+        case stretch
+        /// A big level leap, legs reaching fore and aft.
+        case leap
+        /// Turning around in circles, chasing its own tail.
+        case spin
+        /// Front down, hind hooves kicked up high.
+        case buck
+        /// Standing up tall on the hind legs to look around.
+        case periscope
+        /// Sitting up and stuffing its cheeks.
+        case cheeks
+    }
+
+    /// How the animal sleeps when the Mac is idle.
+    public enum NapStyle: String, Hashable, Sendable {
+        case loaf, tailWrap, curl, sploot, chinDown, standing, ball
+    }
+
     public enum Tail: Hashable, Sendable {
         /// Long thin tail with a travelling wave. `lift` raises it, `curl` bends the tip up.
         case whip(length: CGFloat, width: CGFloat, lift: CGFloat, curl: CGFloat)
@@ -96,8 +129,22 @@ public struct Species: Identifiable, Hashable, Sendable, CustomStringConvertible
     public var ears: Ears = .pointed(size: 2.2, width: 0.85, tilt: 0.1)
     public var tail: Tail = .whip(length: 8, width: 0.5, lift: 0.5, curl: 0.9)
     public var mane = false
-    /// Sleeps standing up instead of curling into a loaf.
-    public var napsStanding = false
+
+    // Personality.
+    /// Quirky moves done every so often, picked at random. The first is the signature move.
+    public var tricks: [Trick] = [.zoomies]
+    public var trick: Trick { tricks.first ?? .zoomies }
+    public var napStyle: NapStyle = .loaf
+    /// Load at which speed lines appear (0...1).
+    public var turboAt: Double = 0.75
+    /// Stride-rate multiplier: tiny legs scramble, long legs lope.
+    public var paceBoost: Double = 1
+    /// Tongue out when running hard.
+    public var pantsWhenFast = false
+    /// Runs inside a wheel of this radius (0 = no wheel).
+    public var wheelRadius: CGFloat = 0
+    /// One line about the animal's quirks, shown in the picker.
+    public var quirk = ""
 
     // Shape details.
     /// How far the belly tucks up behind the chest (0 = round, 0.6 = greyhound).
@@ -132,6 +179,8 @@ public extension Species {
 
     static let cat = Species(id: "cat", name: "Cat", emoji: "🐈", blurb: "The classic. Sprints, naps, judges you.") {
         $0.cheeks = 0.55; $0.bellyTuck = 0.25; $0.snoutLength = 0.5; $0.snoutRadius = 0.85
+        $0.tricks = [.zoomies, .stretch, .leap]; $0.napStyle = .tailWrap
+        $0.quirk = "Random zoomies, long stretches and big leaps. Naps with its tail wrapped around its paws."
     }
 
     static let dog = Species(id: "dog", name: "Dog", emoji: "🐕", blurb: "Floppy ears, wagging tail, pure joy.") {
@@ -143,6 +192,8 @@ public extension Species {
         $0.ears = .floppy(length: 3.1, width: 0.9)
         $0.tail = .wag(length: 4.5, width: 0.55, angle: 2.2)
         $0.jaw = 1; $0.bellyTuck = 0.35
+        $0.tricks = [.playBow, .spin, .zoomies]; $0.napStyle = .chinDown; $0.pantsWhenFast = true
+        $0.quirk = "Play-bows, chases its own tail and pants when running hard. Thumps its tail in its sleep."
     }
 
     static let corgi = Species(id: "corgi", name: "Corgi", emoji: "🐶", blurb: "Tiny legs. Maximum effort.") {
@@ -155,6 +206,8 @@ public extension Species {
         $0.ears = .pointed(size: 2.7, width: 0.95, tilt: 0.25)
         $0.tail = .pom(radius: 1.4)
         $0.jaw = 0.8; $0.cheeks = 0.25; $0.bellyTuck = 0.04; $0.backLine = 0.98; $0.archAmount = 0.15
+        $0.tricks = [.zoomies, .spin, .playBow]; $0.napStyle = .sploot; $0.paceBoost = 1.15; $0.pantsWhenFast = true
+        $0.quirk = "Tiny legs scramble faster. Frapping zoomies, tail chasing, play bows. Sleeps in a full sploot."
     }
 
     static let fox = Species(id: "fox", name: "Fox", emoji: "🦊", blurb: "Quick, brown, and very fluffy.") {
@@ -164,6 +217,8 @@ public extension Species {
         $0.ears = .pointed(size: 2.8, width: 0.8, tilt: 0.15)
         $0.tail = .bushy(length: 8, width: 1.25, lift: 0.25)
         $0.jaw = 0.6; $0.cheeks = 0.35; $0.bellyTuck = 0.3
+        $0.tricks = [.pounce, .leap, .spin]; $0.napStyle = .curl
+        $0.quirk = "Dives nose-first like it's hunting mice, leaps and twirls. Sleeps curled up in its tail."
     }
 
     static let bunny = Species(id: "bunny", name: "Bunny", emoji: "🐇", blurb: "Hops harder the more you compile.") {
@@ -178,6 +233,8 @@ public extension Species {
         $0.ears = .long(length: 5.0, width: 0.8)
         $0.tail = .pom(radius: 1.1)
         $0.cheeks = 0.5; $0.hindPaw = 1.9; $0.bellyTuck = 0; $0.backLine = 1.05; $0.archAmount = 0.6
+        $0.tricks = [.binky, .periscope, .zoomies]; $0.napStyle = .loaf; $0.paceBoost = 0.9
+        $0.quirk = "Binkies (twisting jumps of joy), stands up tall to look around. Flicks an ear while napping."
     }
 
     static let horse = Species(id: "horse", name: "Horse", emoji: "🐎", blurb: "Full gallop when the fans spin up.") {
@@ -188,8 +245,10 @@ public extension Species {
         $0.headRadius = 1.6; $0.snoutLength = 3.3; $0.snoutRadius = 0.95; $0.snoutAngle = -0.8
         $0.ears = .pointed(size: 1.5, width: 0.6, tilt: -0.15)
         $0.tail = .flowing(length: 7, width: 1.1)
-        $0.mane = true; $0.napsStanding = true
+        $0.mane = true
         $0.jaw = 1; $0.bellyTuck = 0.12; $0.backLine = 0.82
+        $0.tricks = [.rear, .buck, .zoomies]; $0.napStyle = .standing; $0.paceBoost = 0.9
+        $0.quirk = "Long, loping strides. Rears up, bucks, bolts. Dozes standing up."
     }
 
     static let cheetah = Species(id: "cheetah", name: "Cheetah", emoji: "🐆", blurb: "For when your CPU hits 100%.") {
@@ -202,6 +261,8 @@ public extension Species {
         $0.ears = .round(radius: 0.7)
         $0.tail = .whip(length: 9.5, width: 0.45, lift: -0.1, curl: 0.7)
         $0.cheeks = 0.3; $0.bellyTuck = 0.6; $0.spots = true; $0.archAmount = 0.5
+        $0.tricks = [.zoomies, .leap, .stretch]; $0.napStyle = .loaf; $0.turboAt = 0.6; $0.paceBoost = 1.15
+        $0.quirk = "The fastest: turbo from 60% load, sprint bursts, huge leaps and lazy stretches."
     }
 
     static let hamster = Species(id: "hamster", name: "Hamster", emoji: "🐹", blurb: "A wheel-certified athlete.") {
@@ -215,6 +276,8 @@ public extension Species {
         $0.ears = .round(radius: 0.9)
         $0.tail = .none
         $0.cheeks = 1; $0.bellyTuck = 0; $0.backLine = 1.1; $0.archAmount = 0.1
+        $0.tricks = [.loop, .cheeks, .zoomies]; $0.napStyle = .ball; $0.wheelRadius = 7.4; $0.paceBoost = 1.25
+        $0.quirk = "Runs in its wheel (sometimes all the way around), stuffs its cheeks. Naps in a ball."
     }
 
     /// Every runner, in picker order.

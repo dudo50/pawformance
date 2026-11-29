@@ -12,17 +12,20 @@ struct PopoverView: View {
     @ObservedObject var runner: RunnerState
     var onQuit: () -> Void
     var onActivityMonitor: () -> Void
+    var onTrick: (Species.Trick?) -> Void
 
     enum Tab: String, CaseIterable { case stats = "Stats", pack = "Pack", settings = "Settings" }
     @State private var tab: Tab
 
     init(settings: AppSettings, monitor: SystemMonitor, runner: RunnerState,
-         onQuit: @escaping () -> Void, onActivityMonitor: @escaping () -> Void, initialTab: Tab = .stats) {
+         onQuit: @escaping () -> Void, onActivityMonitor: @escaping () -> Void, onTrick: @escaping (Species.Trick?) -> Void = { _ in },
+         initialTab: Tab = .stats) {
         self.settings = settings
         self.monitor = monitor
         self.runner = runner
         self.onQuit = onQuit
         self.onActivityMonitor = onActivityMonitor
+        self.onTrick = onTrick
         _tab = State(initialValue: initialTab)
     }
 
@@ -38,11 +41,11 @@ struct PopoverView: View {
             Group {
                 switch tab {
                 case .stats: StatsView(monitor: monitor)
-                case .pack: PackView(settings: settings, runner: runner)
-                case .settings: SettingsView(settings: settings, gpuAvailable: monitor.gpuAvailable)
+                case .pack: PackView(settings: settings, runner: runner, onTrick: onTrick)
+                case .settings: SettingsView(settings: settings, gpuAvailable: monitor.gpuAvailable, onTrick: onTrick)
                 }
             }
-            .frame(height: monitor.hasBattery ? 512 : 444, alignment: .top) // same size for every tab, so the popover never jumps
+            .frame(height: monitor.hasBattery ? 452 : 400, alignment: .top) // same size for every tab, so the popover never jumps
 
             Divider()
             footer
@@ -59,6 +62,9 @@ struct PopoverView: View {
                 .aspectRatio(contentMode: .fit)
                 .frame(width: 92, height: 54)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Color.paw.opacity(0.1)))
+                .contentShape(Rectangle())
+                .onTapGesture { onTrick(nil) }
+                .help("Click me for a trick!")
             VStack(alignment: .leading, spacing: 3) {
                 Text("Pawformance").font(.system(size: 17, weight: .bold, design: .rounded))
                 Text(status).font(.callout).foregroundStyle(.secondary)
@@ -246,6 +252,88 @@ struct MetricCard<Extra: View>: View {
     }
 }
 
+/// An ⓘ that shows `content` in a popover while hovered (or when clicked).
+struct InfoHover<Content: View>: View {
+    let label: String
+    @ViewBuilder var content: () -> Content
+    @State private var hovering = false
+    @State private var pinned = false
+
+    var body: some View {
+        Image(systemName: "info.circle")
+            .font(.system(size: 11, weight: .medium))
+            .foregroundStyle(hovering || pinned ? Color.paw : .secondary)
+            .contentShape(Rectangle())
+            .onHover { inside in
+                hovering = inside
+            }
+            .onTapGesture { pinned.toggle() }
+            .popover(isPresented: Binding(get: { hovering || pinned }, set: { if !$0 { hovering = false; pinned = false } }),
+                     arrowEdge: .bottom) {
+                content().padding(14).frame(width: 280, alignment: .leading)
+            }
+            .accessibilityElement()
+            .accessibilityLabel(label)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { pinned.toggle() }
+    }
+}
+
+/// What "Tricks & quirks" means for the current animal.
+struct TricksInfo: View {
+    let species: Species
+    var onTrick: (Species.Trick?) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Every minute or two, while it runs, your \(species.name.lowercased()) does something quirky all by itself:")
+                .font(.callout).fixedSize(horizontal: false, vertical: true)
+            ForEach(species.tricks, id: \.self) { kind in
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("•").foregroundStyle(Color.paw)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Button(kind.title) { onTrick(kind) }.buttonStyle(.link).font(.callout.weight(.semibold))
+                        Text(kind.detail).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            Divider()
+            Label(species.napStyle.detail, systemImage: "moon.zzz")
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text("Turn this off to stop the surprises. You can still click your pet, or right-click it in the menu bar, to see a trick.")
+                .font(.caption).foregroundStyle(.tertiary).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// A coral switch, label on the left, switch aligned right. Looks the same whether or not the
+/// window is active, so screenshots match what people see.
+struct BrandSwitchStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 8) {
+            configuration.label
+            Spacer(minLength: 8)
+            ZStack(alignment: configuration.isOn ? .trailing : .leading) {
+                Capsule()
+                    .fill(configuration.isOn ? Color.paw : Color.primary.opacity(0.16))
+                    .frame(width: 30, height: 17)
+                Circle()
+                    .fill(.white)
+                    .shadow(color: .black.opacity(0.25), radius: 0.8, y: 0.5)
+                    .frame(width: 14, height: 14)
+                    .padding(1.5)
+            }
+            .animation(.easeOut(duration: 0.15), value: configuration.isOn)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { configuration.isOn.toggle() }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityValue(configuration.isOn ? "On" : "Off")
+        .accessibilityAction { configuration.isOn.toggle() }
+    }
+}
+
 /// Charge, time left, and battery health (Apple's "Maximum Capacity" and condition).
 struct BatteryCard: View {
     let battery: BatteryStatus
@@ -383,6 +471,7 @@ struct CoreBars: View {
 struct PackView: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var runner: RunnerState
+    var onTrick: (Species.Trick?) -> Void = { _ in }
 
     private static let thumbnails: [String: NSImage] = Dictionary(uniqueKeysWithValues: Species.all.map {
         ($0.id, RunnerSprite.image(RunnerSprite(species: $0).run[2], height: 40, color: .labelColor, template: true))
@@ -411,7 +500,7 @@ struct PackView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .help(s.blurb)
+                    .help("\(s.blurb) \(s.quirk)")
                 }
                 Button { NSWorkspace.shared.open(AppInfo.repo.appendingPathComponent("blob/main/CONTRIBUTING.md")) } label: {
                     VStack(spacing: 4) {
@@ -428,10 +517,19 @@ struct PackView: View {
                 .buttonStyle(.plain)
                 .help("Design a new runner in about 30 lines of Swift and open a pull request.")
             }
-            HStack(alignment: .top, spacing: 6) {
-                Image(systemName: "pawprint.fill").foregroundStyle(Color.paw)
-                Text("Every animal is drawn from code, so it's crisp at any size. Want a penguin or a dino? Add one in ~30 lines and open a pull request.")
-                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: "sparkles").foregroundStyle(Color.paw)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(settings.species.quirk)
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 10) {
+                        ForEach(settings.species.tricks, id: \.self) { kind in
+                            Button(kind.title) { onTrick(kind) }
+                                .buttonStyle(.link).font(.caption)
+                                .help(kind.detail)
+                        }
+                    }
+                }
             }
             Button("Contribute an animal →") {
                 NSWorkspace.shared.open(AppInfo.repo.appendingPathComponent("blob/main/CONTRIBUTING.md"))
@@ -447,6 +545,7 @@ struct PackView: View {
 struct SettingsView: View {
     @ObservedObject var settings: AppSettings
     let gpuAvailable: Bool
+    var onTrick: (Species.Trick?) -> Void = { _ in }
     @State private var launchAtLogin = LoginItem.isEnabled
 
     var body: some View {
@@ -473,14 +572,20 @@ struct SettingsView: View {
             Toggle("Show value in menu bar", isOn: $settings.showLabel)
             Toggle("Nap when idle 💤", isOn: $settings.napWhenIdle)
             Toggle("Heat colors (green → orange → red)", isOn: $settings.heatColors)
+            Toggle(isOn: $settings.quirks) {
+                HStack(spacing: 5) {
+                    Text("Tricks & quirks")
+                    InfoHover(label: "About tricks and quirks") { TricksInfo(species: settings.species, onTrick: onTrick) }
+                }
+            }
             Toggle("Run to the left", isOn: $settings.faceLeft)
             Toggle("Launch at login", isOn: $launchAtLogin)
                 .onChange(of: launchAtLogin) { LoginItem.set($0) }
             Spacer(minLength: 0)
-            Text("Pawformance \(AppInfo.version) · Low Power Mode and Reduce Motion are respected automatically.")
+            Text("Pawformance \(AppInfo.version) · completely free & open source (MIT). Low Power Mode and Reduce Motion are respected automatically.")
                 .font(.caption2).foregroundStyle(.tertiary)
         }
-        .toggleStyle(.switch)
+        .toggleStyle(BrandSwitchStyle())
         .controlSize(.small)
     }
 

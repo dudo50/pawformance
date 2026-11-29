@@ -6,13 +6,16 @@
 
 <p align="center">
   <b>A menu bar pet that runs as fast as your Mac works.</b><br>
-  Cats, dogs, foxes, bunnies and more sprint across your macOS menu bar at the speed of your CPU, GPU, memory, network or disk.
+  Cats, dogs, foxes, bunnies and more sprint across your macOS menu bar at the speed of your CPU, GPU, memory, network or disk.<br>
+  <b>Completely free and open source.</b> No ads, no in-app purchases, no subscriptions, no accounts, no tracking.
 </p>
 
 <p align="center">
   <a href="https://github.com/dudo50/pawformance/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/dudo50/pawformance?color=ff6e4a&label=release"></a>
   <a href="https://github.com/dudo50/pawformance/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/dudo50/pawformance/total?color=ff3d77"></a>
   <a href="https://github.com/dudo50/pawformance/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/dudo50/pawformance?style=flat&color=ffb547"></a>
+  <img alt="100% free" src="https://img.shields.io/badge/price-100%25%20free-2ea44f">
+  <img alt="Open source" src="https://img.shields.io/badge/open%20source-MIT-2ea44f">
   <img alt="macOS 13+" src="https://img.shields.io/badge/macOS-13%2B-1d1b26?logo=apple">
   <img alt="Apple silicon and Intel" src="https://img.shields.io/badge/universal-Apple%20silicon%20%2B%20Intel-1d1b26">
   <a href="https://github.com/dudo50/pawformance/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/dudo50/pawformance/actions/workflows/ci.yml/badge.svg"></a>
@@ -30,13 +33,14 @@
   <img src="docs/assets/hero.gif" width="860" alt="Pawformance in the macOS menu bar: a cat, dog, cheetah, fox, bunny and corgi run faster as CPU load rises, then the cat naps when the Mac is idle">
 </p>
 
-Pawformance is a **free, open-source macOS menu bar app that shows your CPU usage as a running animal**. The busier your Mac, the faster your pet runs. When your Mac idles, it curls up for a nap. It's a lightweight, privacy-friendly **RunCat alternative** written natively in Swift, with eight original animals drawn entirely from code.
+Pawformance is a **completely free, open-source macOS menu bar app that shows your CPU usage as a running animal**. The busier your Mac, the faster your pet runs. When your Mac idles, it curls up for a nap. It's a lightweight, privacy-friendly **RunCat alternative** written natively in Swift, with eight original animals drawn entirely from code.
 
 ## ✨ Features
 
 - 🐾 **Eight animals, three gaits.** Cat, Dog, Corgi, Fox, Bunny, Horse, Cheetah and Hamster. Each gallops, hops or trots with its own build.
+- 🎭 **Every animal has quirks.** Every minute or two your pet does something on its own: the cat gets the zoomies, the fox dives for mice, the bunny binkies, the horse bucks, the dog chases its tail, the hamster loops its wheel. Click it for a trick any time.
 - ⚡ **Speed follows what you care about:** CPU, GPU, memory, network or disk throughput.
-- 💤 **Naps when idle.** Below 5% load your pet curls up with floating z's. Horses doze standing up, like real horses do.
+- 💤 **Naps when idle, each its own way.** A tail-wrapped loaf, a corgi sploot, a fox curled in its tail, a horse dozing on its feet.
 - 💨 **Speed lines at heavy load**, plus optional **heat colors** (green → orange → red).
 - 📊 **A real system monitor in the popover:** live sparklines, per-core CPU bars, GPU utilization, memory used and total, network up/down, thermal state and uptime.
 - 🔋 **Battery health:** charge, time left, Apple's own *Maximum Capacity* and *Condition* (the same numbers as System Settings), cycle count against the rated cycles, temperature and live power draw.
@@ -45,8 +49,9 @@ Pawformance is a **free, open-source macOS menu bar app that shows your CPU usag
 - 🪶 **Featherlight.** About **1% CPU while sprinting** and under 20 MB of memory (measured on Apple silicon). Frames are rasterized once and swapped in a Core Animation layer. Nothing is redrawn or re-laid out per frame.
 - 🔋 **Energy-aware.** Choose Saver, Balanced or Smooth frame caps. Low Power Mode and Reduce Motion are respected automatically, and the animation stops completely while the display sleeps.
 - 🌗 **Crisp everywhere.** Vector-drawn, so it's sharp on any display and matches light and dark menu bars.
-- 🖱️ **Right-click** for a quick menu to switch animals or metrics. Run left or right, show or hide the percentage, launch at login.
-- 🔒 **Private by design.** No network requests, no analytics, no accounts. Open source under MIT.
+- 🖱️ **Right-click** for a quick menu: switch animals or metrics, or ask for a trick. Run left or right, show or hide the percentage, launch at login.
+- 💸 **Completely free and open source.** MIT licensed. No ads, no in-app purchases, no subscriptions, no "pro" version. Every feature is for everyone.
+- 🔒 **Private by design.** No network requests, no analytics, no accounts.
 
 ## 🐾 Meet the pack
 
@@ -54,20 +59,41 @@ Pawformance is a **free, open-source macOS menu bar app that shows your CPU usag
   <img src="docs/assets/pack.gif" width="860" alt="All eight Pawformance runners running at once: cat, dog, corgi, fox, bunny, horse, cheetah and hamster">
 </p>
 
-| Runner | Gait | Personality |
-| --- | --- | --- |
-| 🐈 Cat | gallop | The classic. Sprints, naps, judges you. |
-| 🐕 Dog | gallop | Floppy ears, wagging tail, pure joy. |
-| 🐶 Corgi | gallop | Tiny legs. Maximum effort. |
-| 🦊 Fox | gallop | Quick, brown, and very fluffy. |
-| 🐇 Bunny | hop | Hops harder the more you compile. |
-| 🐎 Horse | gallop | Full gallop when the fans spin up. |
-| 🐆 Cheetah | gallop | For when your CPU hits 100%. |
-| 🐹 Hamster | trot | A wheel-certified athlete. |
+| Runner | Gait | Quirky moves | Naps |
+| --- | --- | --- | --- |
+| 🐈 Cat | gallop | zoomies, big stretch, flying leap | tail wrapped around its paws |
+| 🐕 Dog | gallop | play bow, chasing its tail, zoomies · pants when running hard | chin on paws, tail thumping |
+| 🐶 Corgi | gallop | frapping zoomies, tail chase, play bow · tiny legs scramble faster | full sploot |
+| 🦊 Fox | gallop | mouse pounce, flying leap, spin | curled up in its tail |
+| 🐇 Bunny | hop | binky, periscope, zoomies | loaf, ear flicking |
+| 🐎 Horse | gallop | rearing up, bucking, gallop burst · long loping strides | dozing standing up |
+| 🐆 Cheetah | gallop | sprint burst, flying leap, stretch · turbo from 60% load | stretched out, tail tip flicking |
+| 🐹 Hamster | trot | loop-the-loop, stuffing cheeks, wild spinning · runs in its wheel | curled in a ball in the wheel |
+
+## 🎭 Every animal has quirks
+
+Every minute or two, while it runs, your pet does something quirky on its own. Want one now? Click your pet at the top of the popover, try a move from the Pack tab, or right-click it in the menu bar → **Do a Trick!** Hover the ⓘ next to **Tricks & quirks** in Settings to see what your animal does, or switch the surprises off.
+
+<p align="center">
+  <img src="docs/assets/tricks.gif" width="860" alt="All eight animals doing their quirky moves: cat zoomies, dog play bow and tail chase, fox mouse pounce and leap, bunny binky and periscope, horse rearing and bucking, cheetah leap, hamster loop-the-loop and stuffing its cheeks">
+</p>
+
+And when your Mac goes quiet, each one naps its own way:
+
+<p align="center">
+  <img src="docs/assets/naps.gif" width="860" alt="All eight animals asleep: cat in a tail-wrapped loaf, dog chin on paws, corgi sploot, fox curled in its tail, bunny loaf, horse dozing standing up, cheetah stretched out, hamster in a ball inside its wheel">
+</p>
 
 **Want a penguin, a dino or your own dog?** Every animal is about 30 lines of numbers. See [Add an animal in 5 minutes](CONTRIBUTING.md#add-an-animal-in-5-minutes).
 
 ## 📸 Screenshots
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshot-menubar-dark.png">
+  <img src="docs/assets/screenshot-menubar-light.png" width="424" alt="Pawformance in the macOS menu bar with its popover open: CPU, GPU, memory, network, storage, battery health and thermals">
+</picture>
+</p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshot-dark.png">
@@ -114,7 +140,7 @@ That makes every runner resolution-independent and smooth (12 frames per stride)
 
 | | Pawformance |
 | --- | --- |
-| Price | Free, MIT licensed |
+| Price | Completely free, open source (MIT). No ads, no in-app purchases |
 | Animals | 8 built in, add more with a pull request |
 | Speed source | CPU, GPU, memory, network or disk |
 | Storage | Capacity used and free, disk read/write |
@@ -138,6 +164,12 @@ Pawformance is an independent project inspired by the much-loved idea of menu ba
 Have an idea? [Open a discussion](https://github.com/dudo50/pawformance/discussions) or [request an animal](https://github.com/dudo50/pawformance/issues/new?template=new_animal.yml).
 
 ## ❓ FAQ
+
+<details>
+<summary><b>Is Pawformance really free?</b></summary>
+
+Yes, completely. Pawformance is free and open source under the MIT license: no ads, no in-app purchases, no subscriptions, no paid tier, no accounts and no tracking. All the code is in this repository, and you can build it yourself, fork it or contribute.
+</details>
 
 <details>
 <summary><b>Does Pawformance slow down my Mac?</b></summary>
@@ -211,4 +243,4 @@ If Pawformance made you smile, **[give it a ⭐](https://github.com/dudo50/pawfo
 
 ## 📄 License
 
-[MIT](LICENSE). Made with 🐾 and Swift.
+Completely free and open source under the [MIT license](LICENSE). Made with 🐾 and Swift.

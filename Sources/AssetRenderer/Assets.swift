@@ -35,6 +35,53 @@ enum Assets {
         bmp.savePNG(url)
     }
 
+    /// Every frame-based trick of every animal, five moments each.
+    static func trickSheet(to url: URL) {
+        let pairs = Species.all.flatMap { s in s.tricks.filter { $0 != .zoomies }.map { (s, $0) } }
+        let cell = CGSize(width: 170, height: 100)
+        let bmp = Bitmap(Int(cell.width) * 5 + 130, Int(cell.height) * pairs.count)
+        bmp.fill(.hex(0xFFFFFF))
+        for (r, (species, kind)) in pairs.enumerated() {
+            let sprite = RunnerSprite(species: species)
+            let frames = sprite.tricks[kind] ?? []
+            let y = CGFloat(pairs.count - 1 - r) * cell.height
+            bmp.text(species.name, at: CGPoint(x: 8, y: y + cell.height / 2 + 6), size: 14, weight: .semibold, color: .black)
+            bmp.text(kind.rawValue, at: CGPoint(x: 8, y: y + cell.height / 2 - 12), size: 11, color: .darkGray)
+            for (c, k) in [3, 7, 10, 13, 16].enumerated() where k < frames.count {
+                let rect = CGRect(x: 130 + CGFloat(c) * cell.width, y: y, width: cell.width, height: cell.height)
+                bmp.fill(.hex(c % 2 == 0 ? 0xF4F4F6 : 0xECECF0), rect)
+                RunnerSprite.draw(frames[k], in: bmp.ctx, rect: rect.insetBy(dx: 0, dy: 2), color: ink)
+            }
+        }
+        bmp.savePNG(url)
+    }
+
+    /// Every animal's trick (or turbo frames for zoomies), a fast frame and its nap pose.
+    static func quirkSheet(to url: URL) {
+        let cell = CGSize(width: 200, height: 118)
+        let cols = 7
+        let rows = Species.all.count
+        let bmp = Bitmap(Int(cell.width) * cols + 90, Int(cell.height) * rows)
+        bmp.fill(.hex(0xFFFFFF))
+        for (r, species) in Species.all.enumerated() {
+            let sprite = RunnerSprite(species: species)
+            let y = CGFloat(rows - 1 - r) * cell.height
+            bmp.text(species.name, at: CGPoint(x: 8, y: y + cell.height / 2 + 8), size: 15, weight: .semibold, color: .black)
+            bmp.text(species.trick.rawValue, at: CGPoint(x: 8, y: y + cell.height / 2 - 12), size: 11, color: .darkGray)
+            let n = RunnerSprite.trickFrameCount
+            let trick = sprite.trick.isEmpty ? [sprite.turbo[1], sprite.turbo[4], sprite.turbo[7], sprite.turbo[10], sprite.turbo[11]]
+                : [2, 6, 10, 13, 17].map { sprite.trick[$0 * n / 20] }
+            let frames = trick + [sprite.turbo[3], sprite.nap[4]]
+            for (c, frame) in frames.enumerated() {
+                let rect = CGRect(x: 90 + CGFloat(c) * cell.width, y: y, width: cell.width, height: cell.height)
+                bmp.fill(.hex(c >= 5 ? 0xE6F0FA : (c % 2 == 0 ? 0xF4F4F6 : 0xECECF0)), rect)
+                bmp.fill(.hex(0xC8C8D0), CGRect(x: rect.minX, y: rect.minY + 3, width: rect.width, height: 1))
+                RunnerSprite.draw(frame, in: bmp.ctx, rect: rect.insetBy(dx: 0, dy: 2), color: ink)
+            }
+        }
+        bmp.savePNG(url)
+    }
+
     /// Actual menu bar size (18 pt at 2×), magnified with hard pixels, on light and dark bars.
     static func smallSheet(to url: URL) {
         let px = 36, zoom = 4
@@ -50,7 +97,8 @@ enum Assets {
                 tile.fill(bg)
                 for (c, f) in frames.enumerated() {
                     let rect = CGRect(x: c * cellW + 3, y: 2, width: Int(RunnerSprite.canvas.width * 2), height: px)
-                    RunnerSprite.draw(species.spots && f == 9 ? sprite.nap[2] : sprite.run[f], in: tile.ctx, rect: rect, color: ink)
+                    let frame = f == 9 ? sprite.nap[2] : f == 6 && !sprite.trick.isEmpty ? sprite.trick[8] : sprite.run[f]
+                    RunnerSprite.draw(frame, in: tile.ctx, rect: rect, color: ink)
                 }
                 let y = (Species.all.count - 1 - r) * (px + 4) * zoom
                 sheet.ctx.draw(tile.image(), in: CGRect(x: k * (tile.width * zoom + 20), y: y, width: tile.width * zoom, height: tile.height * zoom))
@@ -71,6 +119,9 @@ enum Assets {
         hero(to: docs.appendingPathComponent("hero.gif"))
         print("Pack GIF")
         pack(to: docs.appendingPathComponent("pack.gif"))
+        print("Tricks and naps")
+        tricks(to: docs.appendingPathComponent("tricks.gif"))
+        naps(to: docs.appendingPathComponent("naps.gif"))
         print("Runner GIFs")
         for s in Species.all { runnerGIF(s, to: docs.appendingPathComponent("runners/\(s.id).gif")) }
     }
@@ -173,7 +224,7 @@ enum Assets {
             let color: CGColor = i == 3 ? coral : .hex(0xFFFFFF, 0.92)
             RunnerSprite.draw(sprite.run[f], in: ctx, rect: rect, color: color, faintAlpha: 0.4)
         }
-        bmp.text("CPU · GPU · Memory · Network · Disk      8 animals      Free & open source      macOS 13+", at: CGPoint(x: 640, y: 40),
+        bmp.text("Completely free & open source     8 animals with quirks     CPU · GPU · Memory · Battery · Thermals", at: CGPoint(x: 640, y: 40),
                  size: 22, weight: .semibold, color: NSColor(white: 1, alpha: 0.6), align: .center)
         bmp.savePNG(url)
     }
@@ -315,6 +366,88 @@ enum Assets {
         }
         let delay = 1 / (strideRate * Double(n))
         Bitmap.write(images: images, to: url, type: .gif, delays: Array(repeating: delay, count: n))
+    }
+
+    static let trickNames: [Species.Trick: String] = [
+        .zoomies: "zoomies!", .playBow: "play bow", .pounce: "mouse pounce", .binky: "binky", .rear: "rearing up",
+        .loop: "loop-the-loop", .stretch: "big stretch", .leap: "flying leap", .spin: "chasing its tail", .buck: "bucking",
+        .periscope: "periscope", .cheeks: "stuffing cheeks",
+    ]
+    static let napNames: [Species.NapStyle: String] = [
+        .loaf: "loaf", .tailWrap: "tail-wrapped loaf", .curl: "curled in its tail", .sploot: "sploot",
+        .chinDown: "chin on paws", .standing: "dozing standing up", .ball: "ball in the wheel",
+    ]
+
+    /// A 4×2 grid of dark cards, each animal drawn by `frame(species, sprite, time)`.
+    private static func grid(to url: URL, seconds: Double, fps: Double, caption: (Species, Double) -> String,
+                             frame: (Species, RunnerSprite, Double) -> SpriteFrame) {
+        let cols = 4, rows = 2
+        let cellW: CGFloat = 230, cellH: CGFloat = 160, pad: CGFloat = 14
+        let W = Int(CGFloat(cols) * cellW + pad * CGFloat(cols + 1))
+        let H = Int(CGFloat(rows) * cellH + pad * CGFloat(rows + 1))
+        let bmp = Bitmap(W, H)
+        let sprites = Species.all.map { RunnerSprite(species: $0) }
+        let count = Int(seconds * fps)
+        var images: [CGImage] = []
+        for i in 0..<count {
+            let time = Double(i) / fps
+            bmp.fill(night)
+            for (k, sprite) in sprites.enumerated() {
+                let c = k % cols, r = k / cols
+                let x = pad + CGFloat(c) * (cellW + pad)
+                let y = CGFloat(H) - pad - CGFloat(r + 1) * cellH - CGFloat(r) * pad
+                bmp.ctx.addPath(CGPath(roundedRect: CGRect(x: x, y: y, width: cellW, height: cellH), cornerWidth: 16, cornerHeight: 16, transform: nil))
+                bmp.ctx.setFillColor(card); bmp.ctx.fillPath()
+                let s = sprite.species
+                RunnerSprite.draw(frame(s, sprite, time), in: bmp.ctx, rect: CGRect(x: x + 12, y: y + 46, width: cellW - 24, height: cellH - 56),
+                                  color: k == 0 ? coral : .hex(0xFFFFFF), faintAlpha: 0.38)
+                bmp.text(s.name, at: CGPoint(x: x + cellW / 2, y: y + 24), size: 16, weight: .semibold,
+                         color: NSColor(white: 1, alpha: 0.9), align: .center)
+                bmp.text(caption(s, time), at: CGPoint(x: x + cellW / 2, y: y + 8), size: 12.5, weight: .medium,
+                         color: NSColor(cgColor: coral)!.withAlphaComponent(0.95), align: .center)
+            }
+            images.append(bmp.image())
+        }
+        Bitmap.write(images: images, to: url, type: .gif, delays: Array(repeating: 1 / fps, count: images.count))
+    }
+
+    /// Every animal cycling through all of its quirky moves, with a little running in between.
+    static func tricks(to url: URL) {
+        let gap = 0.4
+        /// The move playing at `time` for `s`, and how far into it, or nil while running.
+        func moment(_ s: Species, _ time: Double) -> (Species.Trick, Double)? {
+            var t = time
+            for kind in s.tricks {
+                t -= gap
+                if t < 0 { return nil }
+                let d = RunnerRenderer.trickDuration(kind)
+                if t < d { return (kind, t / d) }
+                t -= d
+            }
+            return nil
+        }
+        let longest = Species.all.map { s in s.tricks.reduce(gap) { $0 + gap + RunnerRenderer.trickDuration($1) } }.max() ?? 6
+        grid(to: url, seconds: longest, fps: 14, caption: { s, time in
+            moment(s, time).map { trickNames[$0.0] ?? "" } ?? "running"
+        }) { s, sprite, time in
+            let n = Double(RunnerSprite.runFrameCount)
+            if let (kind, progress) = moment(s, time) {
+                if let frames = sprite.tricks[kind] {
+                    return frames[min(frames.count - 1, Int(progress * Double(frames.count)))]
+                }
+                let phase = (time * 3.6 * s.paceBoost).truncatingRemainder(dividingBy: 1) // zoomies
+                return sprite.turbo[Int(phase * n) % sprite.turbo.count]
+            }
+            let phase = (time * 1.5 * s.paceBoost).truncatingRemainder(dividingBy: 1)
+            return sprite.run[Int(phase * n) % sprite.run.count]
+        }
+    }
+
+    /// Every animal asleep, breathing, its own way.
+    static func naps(to url: URL) {
+        grid(to: url, seconds: 2.5, fps: 12, caption: { s, _ in napNames[s.napStyle] ?? "" }) { _, sprite, time in
+            sprite.nap[Int(time / 2.5 * Double(sprite.nap.count)) % sprite.nap.count]
+        }
     }
 
     /// One animal on the website's card colour, one stride, looping.

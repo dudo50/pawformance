@@ -10,12 +10,17 @@ public final class RunnerSprite {
     public static let canvas = CGSize(width: 31, height: 18)
     public static let runFrameCount = 12
     public static let napFrameCount = 12
+    public static let trickFrameCount = 20
 
     public let species: Species
     public let run: [SpriteFrame]
     /// Run frames with speed lines, used under heavy load.
     public let turbo: [SpriteFrame]
     public let nap: [SpriteFrame]
+    /// Frames for each of the species' frame-based tricks (zoomies are a speed burst, no frames).
+    public let tricks: [Species.Trick: [SpriteFrame]]
+    /// The signature trick's frames.
+    public var trick: [SpriteFrame] { tricks[species.trick] ?? [] }
 
     public init(species: Species) {
         self.species = species
@@ -59,9 +64,35 @@ public final class RunnerSprite {
             return f
         }
 
-        // Speed lines trail behind the animal at hip height.
+        // Tricks can leap higher or rear taller than a stride; shrink them around the ground
+        // point just enough to stay inside the canvas.
+        var rawTricks: [Species.Trick: [SpriteFrame]] = [:]
+        for kind in species.tricks {
+            let frames = (0..<Self.trickFrameCount).compactMap {
+                RunnerRenderer.trick(species, kind, t: CGFloat($0) / CGFloat(Self.trickFrameCount))
+            }
+            if !frames.isEmpty { rawTricks[kind] = frames }
+        }
+        // One fit for all tricks, so the animal stays the same size whichever it does.
+        let rawTrick = rawTricks.values.flatMap { $0 }
+        let trickBox = rawTrick.reduce(CGRect.null) { $0.union($1.bounds.applying(fit)) }
+        var trickFit = fit
+        if !trickBox.isNull {
+            let maxW = Self.canvas.width - 0.6, maxH = Self.canvas.height - ground - top
+            let k = min(1, maxW / trickBox.width, maxH / (trickBox.maxY - ground))
+            let cx = min(max(trickBox.midX, trickBox.width * k / 2 + 0.3), Self.canvas.width - trickBox.width * k / 2 - 0.3)
+            trickFit = fit.concatenating(
+                CGAffineTransform(translationX: cx, y: ground).scaledBy(x: k, y: k).translatedBy(x: -trickBox.midX, y: -ground))
+        }
+        // Nothing may sink below the ground line either.
+        let sunk = ground - rawTrick.reduce(CGRect.null) { $0.union($1.bounds.applying(trickFit)) }.minY
+        if sunk > 0 { trickFit = trickFit.concatenating(CGAffineTransform(translationX: 0, y: sunk)) }
+        tricks = rawTricks.mapValues { $0.map { $0.transformed(trickFit) } }
+
+        // Speed lines trail behind the animal at hip height; fast frames add quirks like panting.
         let h = box.height * scale
-        turbo = run.enumerated().map { i, frame in
+        let fast = (0..<n).map { RunnerRenderer.run(species, t: CGFloat($0) / CGFloat(n), fast: true).transformed(fit) }
+        turbo = fast.enumerated().map { i, frame in
             var f = frame
             for (k, level) in [CGFloat(0.38), 0.56, 0.72].enumerated() {
                 let jitter = CGFloat((i + k * 2) % 3) * 0.45

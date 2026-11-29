@@ -28,6 +28,40 @@ import Testing
         for (i, frame) in sprite.nap.enumerated() {
             #expect(canvas.contains(frame.bounds), "\(species.id) nap frame \(i) leaves the canvas")
         }
+        for (kind, frames) in sprite.tricks {
+            for (i, frame) in frames.enumerated() {
+                let b = frame.bounds
+                #expect(!(b.isNull || b.minX.isNaN), "\(species.id) \(kind) frame \(i) has bad bounds")
+                #expect(canvas.contains(b), "\(species.id) \(kind) frame \(i) \(b) leaves the canvas")
+            }
+        }
+    }
+
+    @Test(arguments: Species.all)
+    func everyAnimalHasItsQuirks(species: Species) {
+        let sprite = RunnerSprite(species: species)
+        #expect(!species.quirk.isEmpty)
+        #expect(species.tricks.count >= 2, "\(species.id) should have several quirky moves")
+        #expect(Set(species.tricks).count == species.tricks.count)
+        func outline(_ f: SpriteFrame) -> CGRect { f.solid.reduce(CGRect.null) { $0.union($1.boundingBoxOfPath) } }
+        for kind in species.tricks {
+            #expect(RunnerRenderer.trickDuration(kind) > 0.5)
+            if kind == .zoomies {
+                #expect(sprite.tricks[kind] == nil, "zoomies are a speed burst, not frames")
+            } else {
+                let frames = sprite.tricks[kind] ?? []
+                #expect(frames.count == RunnerSprite.trickFrameCount, "\(species.id) \(kind)")
+                // The move actually moves: some frame's outline differs from the first.
+                if let first = frames.first {
+                    #expect(frames.contains { outline($0) != outline(first) }, "\(species.id) \(kind)")
+                }
+            }
+        }
+    }
+
+    @Test func napStylesAreDistinct() {
+        #expect(Set(Species.all.map(\.napStyle)).count >= 6)
+        #expect(Species.horse.napStyle == .standing && Species.corgi.napStyle == .sploot && Species.hamster.wheelRadius > 0)
     }
 
     /// The lowest paw touches the ground somewhere in the stride.

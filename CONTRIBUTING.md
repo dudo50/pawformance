@@ -59,6 +59,12 @@ Project layout:
    - `bellyTuck`, `backLine`, `archAmount`: body shape (greyhound tuck, round back, arching stride)
    - `cheeks`, `jaw`: head shape (cats and hamsters have cheeks, dogs and horses have jaws)
    - `hindPaw`: big feet (bunnies), and `spots` for a spotted coat
+   - `tricks`: two or three quirky moves, e.g. `[.pounce, .leap, .spin]` (the first is the signature move)
+   - `napStyle`: `.loaf`, `.tailWrap`, `.curl`, `.sploot`, `.chinDown`, `.standing` or `.ball`
+   - `turboAt`, `paceBoost`, `pantsWhenFast`, `wheelRadius`: running quirks
+   - `quirk`: one friendly line describing all of the above (shown in the app)
+
+   See every move of every animal with `swift run pawformance-assets tricks /tmp && open /tmp/tricks.png`.
 
 4. **Run the tests.** `./scripts/test.sh` checks that every frame of every animal stays inside the menu bar canvas and touches the ground.
 

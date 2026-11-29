@@ -4,6 +4,16 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+- 🎭 Quirks: every animal has three moves it does on its own every minute or two, picked at random: zoomies, play bow, tail chase, mouse pounce, flying leap, binky, periscope, rearing, bucking, big stretch, loop-the-loop and stuffing cheeks.
+- Running quirks: dogs and corgis pant when running hard, corgis scramble faster, horses lope, the cheetah hits turbo at 60% load, and the hamster runs in a wheel.
+- Each animal naps its own way: tail-wrapped loaf, chin on paws with a thumping tail, sploot, curled in its tail, ear flicks, dozing standing up, a ball in the wheel.
+- Click your pet in the popover for a trick, try each move from the Pack tab, or right-click → Do a Trick. A "Tricks & quirks" switch, with an ⓘ hover explaining your animal's moves, turns the surprises off.
+- Realistic menu bar screenshot, plus tricks and naps GIFs in the README.
+
+### Changed
+- Coral switches in Settings, aligned right.
+
 ## [1.2.0] - 2026-11-29
 
 ### Added

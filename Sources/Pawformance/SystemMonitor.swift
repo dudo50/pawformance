@@ -77,8 +77,8 @@ final class SystemMonitor: ObservableObject {
             s.diskRead = d.read
             s.diskWrite = d.write
         }
-        // Capacity changes slowly; check it every 15 seconds.
-        if ticks % 15 == 0, let v = storage.sample() {
+        // Capacity changes slowly, and macOS takes ~30 ms to work out purgeable space: once a minute.
+        if ticks % 60 == 0, let v = storage.sample() {
             s.storageName = v.name
             s.storageUsed = v.used
             s.storageTotal = v.total

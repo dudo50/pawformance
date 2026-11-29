@@ -70,8 +70,17 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
 
     private var sprite: RunnerSprite
     private let runnerView = RunnerLayerView()
-    private var images: (run: [CGImage], turbo: [CGImage], nap: [CGImage]) = ([], [], [])
-    private var imageKey = ""
+    /// Rasterized frames, built lazily per set ("run", "turbo", "nap", "trick.pounce"...) and
+    /// thrown away only when the animal, direction or colour really changes.
+    private var frameCache: [String: [CGImage]] = [:]
+    /// Frame caches for other colours (e.g. the light and dark menu bar), so flipping between
+    /// them costs nothing after the first time.
+    private var colorStash: [CGColor: [String: [CGImage]]] = [:]
+    private var frameSpecies = ""
+    private var frameFlip = false
+    private var frameColor = CGColor(gray: 0, alpha: 1)
+    /// Resolved once per appearance change, not per frame.
+    private lazy var menuBarColor: CGColor = runnerView.templateColor
     private var timer: Timer?
     private var phase: Double = 0
     private var load: Double = 0
@@ -83,6 +92,13 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     private var shownFrame = -1
     private var shownMode = ""
     private var bag = Set<AnyCancellable>()
+    /// The frame-based trick playing right now, and how far through it we are (0..<1).
+    private var currentTrick: Species.Trick?
+    private var trickProgress: Double?
+    /// End of a zoomies burst.
+    private var zoomiesUntil: CFTimeInterval = 0
+    /// The first trick comes soon so people discover them; later ones every minute or two.
+    private var nextTrickAt = CACurrentMediaTime() + Double.random(in: 20...40)
     private var reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
 
@@ -131,9 +147,15 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         let size = NSSize(width: RunnerSprite.canvas.width.rounded(.up), height: RunnerSprite.canvas.height)
         button.image = NSImage(size: size, flipped: false) { _ in true }
         button.addSubview(runnerView)
+        // The menu bar's appearance can change often (it adapts to what's behind it). Only
+        // re-rasterize when the colour we'd draw with actually changes.
         runnerView.onAppearanceChange = { [weak self] in
-            self?.imageKey = ""
-            self?.rebuildImagesIfNeeded()
+            guard let self else { return }
+            let color = self.runnerView.templateColor
+            if color != self.menuBarColor {
+                self.menuBarColor = color
+                self.rebuildImagesIfNeeded()
+            }
         }
         button.postsFrameChangedNotifications = true
         NotificationCenter.default.addObserver(forName: NSView.frameDidChangeNotification, object: button, queue: .main) { [weak self] _ in
@@ -153,7 +175,8 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         popover.delegate = self
         let view = PopoverView(settings: settings, monitor: monitor, runner: runner,
                                onQuit: { NSApp.terminate(nil) },
-                               onActivityMonitor: { Self.openActivityMonitor() })
+                               onActivityMonitor: { Self.openActivityMonitor() },
+                               onTrick: { [weak self] in self?.startTrick($0) })
         let host = NSHostingController(rootView: view)
         host.sizingOptions = .preferredContentSize
         popover.contentViewController = host
@@ -191,7 +214,9 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     private func settingsChanged() {
         if sprite.species.id != settings.speciesID {
             sprite = RunnerSprite(species: settings.species)
-            imageKey = ""
+            frameCache.removeAll()
+            trickProgress = nil
+            zoomiesUntil = 0
         }
         if !settings.napWhenIdle { napping = false; quietSamples = 0 }
         rebuildImagesIfNeeded()
@@ -254,19 +279,32 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         return load < 0.5 ? 1 : load < 0.8 ? 2 : 3
     }
 
+    /// Drops cached frames if the animal, direction or colour changed. Cheap enough to call
+    /// every tick: no string building, no colour resolution.
     private func rebuildImagesIfNeeded() {
         let bucket = heatBucket()
-        let color = bucket == 0 ? runnerView.templateColor
-            : [NSColor.systemGreen, .systemOrange, .systemRed][bucket - 1].cgColor
-        let key = "\(sprite.species.id)|\(settings.faceLeft)|\(bucket)|\(color)"
-        guard key != imageKey else { return }
-        imageKey = key
-        let flip = settings.faceLeft
-        func make(_ frames: [SpriteFrame]) -> [CGImage] {
-            frames.compactMap { RunnerSprite.cgImage($0, color: color, flip: flip) }
+        let color = bucket == 0 ? menuBarColor : [NSColor.systemGreen, .systemOrange, .systemRed][bucket - 1].cgColor
+        let sameLook = sprite.species.id == frameSpecies && settings.faceLeft == frameFlip
+        guard !sameLook || color != frameColor else { return }
+        if sameLook {
+            colorStash[frameColor] = frameCache
+            frameCache = colorStash.removeValue(forKey: color) ?? [:]
+            if colorStash.count > 3 { colorStash.removeAll() }
+        } else {
+            colorStash.removeAll()
+            frameCache.removeAll()
         }
-        images = (make(sprite.run), make(sprite.turbo), make(sprite.nap))
+        frameSpecies = sprite.species.id
+        frameFlip = settings.faceLeft
+        frameColor = color
         shownFrame = -1
+    }
+
+    private func frames(_ set: String, _ source: () -> [SpriteFrame]) -> [CGImage] {
+        if let cached = frameCache[set] { return cached }
+        let made = source().compactMap { RunnerSprite.cgImage($0, color: frameColor, flip: frameFlip) }
+        frameCache[set] = made
+        return made
     }
 
     @objc private func tick() {
@@ -278,11 +316,36 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         load += (targetLoad - load) * min(1, dt * 2.5)
         rebuildImagesIfNeeded()
 
-        let rate = napping ? 0.4 : Animator.strideRate(load: load, pace: settings.pace)
-        phase = (phase + dt * rate).truncatingRemainder(dividingBy: 1)
-        let mode = napping ? "nap" : (load > 0.75 && !reduceMotion ? "turbo" : "run")
-        let frames = mode == "nap" ? images.nap : mode == "turbo" ? images.turbo : images.run
-        let index = min(frames.count - 1, Int(phase * Double(frames.count)))
+        let species = sprite.species
+        if settings.quirks, !napping, !reduceMotion, trickProgress == nil, now >= zoomiesUntil, now >= nextTrickAt {
+            startTrick()
+        }
+        let zooming = now < zoomiesUntil
+        var rate = napping ? 0.4 : Animator.strideRate(load: zooming ? 1 : load, pace: settings.pace) * species.paceBoost
+        if zooming { rate *= 1.3 }
+
+        var mode: String
+        var progress = 0.0
+        if let p = trickProgress, let kind = currentTrick, !napping {
+            let next = p + dt / RunnerRenderer.trickDuration(kind)
+            trickProgress = next < 1 ? next : nil
+            progress = min(next, 0.999)
+        }
+        let trickFrames = currentTrick.map { kind in self.frames("trick." + kind.rawValue) { sprite.tricks[kind] ?? [] } } ?? []
+        if trickProgress != nil, !trickFrames.isEmpty {
+            mode = "trick"
+        } else {
+            phase = (phase + dt * rate).truncatingRemainder(dividingBy: 1)
+            mode = napping ? "nap" : ((zooming || load > species.turboAt) && !reduceMotion ? "turbo" : "run")
+        }
+        let frames: [CGImage]
+        switch mode {
+        case "nap": frames = self.frames("nap") { sprite.nap }
+        case "turbo": frames = self.frames("turbo") { sprite.turbo }
+        case "trick": frames = trickFrames
+        default: frames = self.frames("run") { sprite.run }
+        }
+        let index = min(frames.count - 1, Int((mode == "trick" ? progress : phase) * Double(frames.count)))
 
         if index != shownFrame || mode != shownMode {
             shownFrame = index
@@ -294,7 +357,32 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         var maxFPS = settings.energy.maxFPS
         if lowPower { maxFPS = min(maxFPS, 12) }
         if reduceMotion { maxFPS = min(maxFPS, 6) }
-        scheduleTick(after: Animator.frameInterval(strideRate: rate, frames: frames.count, maxFPS: maxFPS))
+        let interval = mode == "trick"
+            ? max(1 / maxFPS, RunnerRenderer.trickDuration(currentTrick ?? species.trick) / Double(frames.count))
+            : Animator.frameInterval(strideRate: rate, frames: frames.count, maxFPS: maxFPS)
+        scheduleTick(after: interval)
+    }
+
+    /// Plays one of the current animal's quirky moves now: `kind`, or a random one.
+    /// Also reschedules the next spontaneous one.
+    func startTrick(_ kind: Species.Trick? = nil) {
+        let now = CACurrentMediaTime()
+        nextTrickAt = now + Double.random(in: 45...120)
+        guard !reduceMotion else { return }
+        let species = sprite.species
+        // Don't repeat the same move twice in a row when picking at random.
+        let pool = species.tricks.count > 1 ? species.tricks.filter { $0 != currentTrick } : species.tricks
+        let pick = kind ?? pool.randomElement() ?? species.trick
+        if napping { napping = false; quietSamples = 0 } // a trick wakes the pet up
+        if sprite.tricks[pick]?.isEmpty ?? true {
+            zoomiesUntil = now + RunnerRenderer.trickDuration(pick)
+            trickProgress = nil
+        } else {
+            currentTrick = pick
+            trickProgress = 0
+        }
+        shownFrame = -1
+        scheduleTick(after: 0.01)
     }
 
     private func scheduleTick(after interval: TimeInterval) {
@@ -306,7 +394,8 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     }
 
     private func publishPreview(rate: Double) {
-        let frames = shownMode == "nap" ? sprite.nap : shownMode == "turbo" ? sprite.turbo : sprite.run
+        let tricks = currentTrick.flatMap { sprite.tricks[$0] } ?? []
+        let frames = shownMode == "nap" ? sprite.nap : shownMode == "turbo" ? sprite.turbo : shownMode == "trick" ? tricks : sprite.run
         guard frames.indices.contains(shownFrame) else { return }
         runner.image = RunnerSprite.image(frames[shownFrame], height: 54, color: .paw, template: false, flip: settings.faceLeft)
         runner.strideRate = rate
@@ -384,6 +473,20 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         label.state = settings.showLabel ? .on : .off
         menu.addItem(label)
         menu.addItem(.separator())
+        let trick = NSMenuItem(title: "Do a Trick!", action: #selector(doTrick), keyEquivalent: "t")
+        trick.target = self
+        menu.addItem(trick)
+        let moves = NSMenuItem(title: "Tricks", action: nil, keyEquivalent: "")
+        let movesMenu = NSMenu()
+        for kind in settings.species.tricks {
+            let item = NSMenuItem(title: kind.title, action: #selector(doNamedTrick(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = kind.rawValue
+            item.toolTip = kind.detail
+            movesMenu.addItem(item)
+        }
+        moves.submenu = movesMenu
+        menu.addItem(moves)
         let am = NSMenuItem(title: "Open Activity Monitor", action: #selector(activityMonitor), keyEquivalent: "")
         am.target = self
         menu.addItem(am)
@@ -403,6 +506,12 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     }
 
     @objc private func toggleLabel() { settings.showLabel.toggle() }
+
+    @objc private func doTrick() { startTrick() }
+
+    @objc private func doNamedTrick(_ item: NSMenuItem) {
+        if let raw = item.representedObject as? String, let kind = Species.Trick(rawValue: raw) { startTrick(kind) }
+    }
 
     @objc private func activityMonitor() { Self.openActivityMonitor() }
 

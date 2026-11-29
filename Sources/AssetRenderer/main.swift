@@ -15,6 +15,10 @@ case "contact":
     Assets.contactSheet(to: root.appendingPathComponent("contact.png"))
 case "zoom":
     Assets.contactSheet(to: root.appendingPathComponent("zoom.png"), zoom: true)
+case "tricks":
+    Assets.trickSheet(to: root.appendingPathComponent("tricks.png"))
+case "quirks":
+    Assets.quirkSheet(to: root.appendingPathComponent("quirks.png"))
 case "small":
     Assets.smallSheet(to: root.appendingPathComponent("small.png"))
 case "all":
