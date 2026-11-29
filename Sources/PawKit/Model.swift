@@ -1,0 +1,128 @@
+import Foundation
+
+/// What drives the runner's speed.
+public enum Metric: String, CaseIterable, Identifiable, Sendable {
+    case cpu, gpu, memory, network
+    public var id: String { rawValue }
+    public var title: String {
+        switch self {
+        case .cpu: return "CPU"
+        case .gpu: return "GPU"
+        case .memory: return "Memory"
+        case .network: return "Network"
+        }
+    }
+}
+
+/// How eager the runner is.
+public enum Pace: String, CaseIterable, Identifiable, Sendable {
+    case chill, normal, zoomies
+    public var id: String { rawValue }
+    public var title: String { rawValue.capitalized }
+    var multiplier: Double {
+        switch self {
+        case .chill: return 0.7
+        case .normal: return 1.0
+        case .zoomies: return 1.45
+        }
+    }
+}
+
+/// Frame-rate ceiling. Pawformance never redraws faster than the stride needs.
+public enum EnergyMode: String, CaseIterable, Identifiable, Sendable {
+    case saver, balanced, smooth
+    public var id: String { rawValue }
+    public var title: String {
+        switch self {
+        case .saver: return "Saver"
+        case .balanced: return "Balanced"
+        case .smooth: return "Smooth"
+        }
+    }
+    public var maxFPS: Double {
+        switch self {
+        case .saver: return 10
+        case .balanced: return 20
+        case .smooth: return 30
+        }
+    }
+}
+
+public enum Animator {
+    /// Strides per second for a load in 0...1. Gentle trot when idle, full sprint at 100%.
+    public static func strideRate(load: Double, pace: Pace = .normal) -> Double {
+        let l = max(0, min(1, load.isFinite ? load : 0))
+        return (0.55 + 3.0 * pow(l, 0.85)) * pace.multiplier
+    }
+
+    /// Seconds until the next frame is due, clamped to the energy budget.
+    public static func frameInterval(strideRate: Double, frames: Int, maxFPS: Double) -> Double {
+        let ideal = 1 / max(0.05, strideRate * Double(frames))
+        return min(0.5, max(1 / maxFPS, ideal))
+    }
+}
+
+/// One reading of the whole machine.
+public struct SystemSnapshot: Equatable {
+    public var cpu: Double = 0
+    public var perCore: [Double] = []
+    public var gpu: Double?
+    public var memoryUsed: UInt64 = 0
+    public var memoryTotal: UInt64 = 0
+    public var netDown: Double = 0
+    public var netUp: Double = 0
+
+    public init() {}
+
+    public var memory: Double { memoryTotal == 0 ? 0 : Double(memoryUsed) / Double(memoryTotal) }
+
+    /// Network throughput on a log scale: 1 KB/s ≈ 0, 100 KB/s ≈ 0.4, 10 MB/s ≈ 0.8, 100 MB/s = 1.
+    public var networkLoad: Double {
+        let kb = (netDown + netUp) / 1024
+        return max(0, min(1, log10(1 + kb) / log10(1 + 100 * 1024)))
+    }
+
+    public func load(_ m: Metric) -> Double {
+        switch m {
+        case .cpu: return cpu
+        case .gpu: return gpu ?? 0
+        case .memory: return memory
+        case .network: return networkLoad
+        }
+    }
+
+    /// Short text for the menu bar.
+    public func label(_ m: Metric) -> String {
+        switch m {
+        case .network: return Format.rate(netDown + netUp, compact: true)
+        default: return Format.percent(load(m))
+        }
+    }
+}
+
+public enum Format {
+    public static func percent(_ v: Double) -> String {
+        "\(Int((max(0, min(1, v)) * 100).rounded()))%"
+    }
+
+    public static func bytes(_ b: UInt64) -> String {
+        let gb = Double(b) / 1_073_741_824
+        return gb >= 10 ? String(format: "%.0f GB", gb) : String(format: "%.1f GB", gb)
+    }
+
+    /// 0 B/s, 512 B/s, 12 KB/s, 1.4 MB/s. Compact drops the "/s" and the space.
+    public static func rate(_ bps: Double, compact: Bool = false) -> String {
+        let units = ["B", "KB", "MB", "GB"]
+        var v = max(0, bps), i = 0
+        while v >= 1000, i < units.count - 1 { v /= 1024; i += 1 }
+        let number = (v < 10 && i > 0) ? String(format: "%.1f", v) : String(format: "%.0f", v)
+        return compact ? "\(number)\(units[i].prefix(1))" : "\(number) \(units[i])/s"
+    }
+
+    public static func uptime(_ seconds: TimeInterval) -> String {
+        let s = Int(seconds), d = s / 86400, h = (s % 86400) / 3600, m = (s % 3600) / 60
+        if d > 0 { return "\(d)d \(h)h" }
+        if h > 0 { return "\(h)h \(m)m" }
+        return "\(m)m"
+    }
+}

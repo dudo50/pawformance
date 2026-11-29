@@ -1,0 +1,12 @@
+.DS_Store
+/.build
+/.swiftpm
+/dist
+/Packages
+*.xcodeproj
+xcuserdata/
+DerivedData/
+Resources/AppIcon.iconset/
+contact.png
+zoom.png
+/.claude/

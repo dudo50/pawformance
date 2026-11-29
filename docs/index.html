@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pawformance: a running cat CPU monitor for the Mac menu bar (free RunCat alternative)</title>
+  <meta name="description" content="Pawformance is a free, open-source macOS menu bar app: a cat, dog, fox, bunny or horse runs as fast as your CPU, GPU, memory or network works. About 1% CPU, no tracking. Download for Mac.">
+  <meta name="keywords" content="macOS menu bar CPU monitor, running cat menu bar, RunCat alternative, CPU usage menu bar Mac, menu bar pet, system monitor macOS, open source Mac app">
+  <link rel="canonical" href="https://dudo50.github.io/pawformance/">
+  <meta name="theme-color" content="#15131d">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Pawformance">
+  <meta property="og:title" content="Pawformance: a menu bar pet that runs as fast as your Mac works">
+  <meta property="og:description" content="Cats, dogs, foxes, bunnies and more sprint across your macOS menu bar at the speed of your CPU. Free and open source.">
+  <meta property="og:url" content="https://dudo50.github.io/pawformance/">
+  <meta property="og:image" content="https://dudo50.github.io/pawformance/assets/social-preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Pawformance: eight animals running across a Mac menu bar">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Pawformance: a menu bar pet that runs as fast as your Mac works">
+  <meta name="twitter:description" content="A free, open-source CPU monitor for the macOS menu bar with 8 running animals.">
+  <meta name="twitter:image" content="https://dudo50.github.io/pawformance/assets/social-preview.png">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Pawformance",
+    "operatingSystem": "macOS 13 or later",
+    "applicationCategory": "UtilitiesApplication",
+    "description": "A free, open-source macOS menu bar app that shows CPU, GPU, memory or network load as a running animal.",
+    "url": "https://dudo50.github.io/pawformance/",
+    "downloadUrl": "https://github.com/dudo50/pawformance/releases/latest/download/Pawformance.dmg",
+    "image": "https://dudo50.github.io/pawformance/assets/icon-512.png",
+    "screenshot": "https://dudo50.github.io/pawformance/assets/screenshot-dark.png",
+    "softwareVersion": "1.0.0",
+    "license": "https://opensource.org/licenses/MIT",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "codeRepository": "https://github.com/dudo50/pawformance"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      { "@type": "Question", "name": "Does Pawformance slow down my Mac?",
+        "acceptedAnswer": { "@type": "Answer", "text": "No. It samples once per second and uses about 1% of one core at full sprint. It caps itself in Low Power Mode and stops while the display sleeps." } },
+      { "@type": "Question", "name": "Is Pawformance free?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes. Pawformance is free and open source under the MIT license, with no ads, accounts or tracking." } },
+      { "@type": "Question", "name": "Is Pawformance a RunCat alternative?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes. Pawformance is an independent, open-source take on the menu bar runner idea, with 8 original animals, GPU, memory and network modes, and a nap mode. It is not affiliated with RunCat." } },
+      { "@type": "Question", "name": "Which Macs does Pawformance support?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Any Mac running macOS 13 Ventura or later. It is a universal app for Apple silicon and Intel." } }
+    ]
+  }
+  </script>
+
+  <style>
+    :root {
+      --bg: #15131d; --card: #1f1c29; --line: #2e2a3b; --text: #f4f2f8; --muted: #a7a1b8;
+      --coral: #ff6e4a; --pink: #ff3d77; --gold: #ffb547; --violet: #7b5cff;
+      --radius: 18px; --max: 1080px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font: 17px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    body::before {
+      content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+      background:
+        radial-gradient(900px 600px at 10% -10%, rgba(255,110,74,.22), transparent 60%),
+        radial-gradient(900px 700px at 100% 10%, rgba(123,92,255,.18), transparent 60%);
+    }
+    a { color: var(--gold); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: var(--max); margin: 0 auto; padding: 0 16px; }
+    header.nav { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 19px; color: var(--text); }
+    .brand img { width: 34px; height: 34px; }
+    .nav-links { display: flex; gap: 22px; font-size: 15px; }
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+
+    .hero { text-align: center; padding: 48px 0 24px; }
+    .hero h1 {
+      font-size: clamp(40px, 7vw, 76px); line-height: 1.02; letter-spacing: -0.03em; margin: 0 0 18px; font-weight: 850;
+    }
+    .hero h1 span {
+      background: linear-gradient(100deg, var(--gold), var(--coral) 45%, var(--pink));
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p.lead { font-size: clamp(18px, 2.4vw, 22px); color: var(--muted); max-width: 720px; margin: 0 auto 30px; }
+    .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 14px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 14px;
+      font-weight: 700; font-size: 17px; border: 1px solid var(--line); color: var(--text); background: var(--card);
+    }
+    .btn:hover { text-decoration: none; border-color: #4a4460; }
+    .btn.primary { background: linear-gradient(100deg, var(--coral), var(--pink)); border: 0; color: #fff; box-shadow: 0 10px 30px rgba(255,61,119,.3); }
+    .btn.primary:hover { filter: brightness(1.06); }
+    .fine { color: var(--muted); font-size: 14px; }
+    .brew {
+      display: inline-flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px 12px 10px 16px;
+      background: #0f0d15; border: 1px solid var(--line); border-radius: 12px; font: 15px ui-monospace, "SF Mono", Menlo, monospace;
+      max-width: 100%; overflow-x: auto;
+    }
+    .brew button {
+      border: 1px solid var(--line); background: var(--card); color: var(--muted); border-radius: 8px;
+      padding: 4px 10px; font: 13px -apple-system, system-ui, sans-serif; cursor: pointer;
+    }
+    .demo { margin: 36px auto 0; max-width: 960px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0,0,0,.45); }
+    .demo img { display: block; width: 100%; height: auto; }
+
+    section { padding: 72px 0 8px; }
+    h2 { font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.02em; margin: 0 0 10px; }
+    .sub { color: var(--muted); margin: 0 0 30px; max-width: 680px; }
+    .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+    .card h3 { margin: 8px 0 6px; font-size: 18px; }
+    .card p { margin: 0; color: var(--muted); font-size: 15px; }
+    .emoji { font-size: 26px; }
+
+    .pack { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+    .runner { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 10px 14px; text-align: center; }
+    .runner img { width: 100%; height: auto; border-radius: 12px; display: block; }
+    .runner b { display: block; margin-top: 8px; }
+    .runner span { color: var(--muted); font-size: 13px; }
+
+    .shot img { width: 100%; height: auto; display: block; }
+    .stats { display: flex; flex-wrap: wrap; gap: 28px; margin-top: 26px; }
+    .stat b { display: block; font-size: 30px; letter-spacing: -0.02em; }
+    .stat span { color: var(--muted); font-size: 14px; }
+
+    details { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px; margin-bottom: 10px; }
+    summary { cursor: pointer; font-weight: 650; }
+    details p { color: var(--muted); margin: 10px 0 0; }
+    code { font: 14px ui-monospace, "SF Mono", Menlo, monospace; background: #0f0d15; padding: 2px 6px; border-radius: 6px; }
+
+    .final { text-align: center; padding: 80px 0 40px; }
+    footer { border-top: 1px solid var(--line); margin-top: 60px; padding: 28px 0 40px; color: var(--muted); font-size: 14px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+
+    @media (max-width: 640px) {
+      .nav-links a:not(.gh) { display: none; }
+      .hero { padding-top: 24px; }
+      section { padding-top: 56px; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="nav">
+      <a class="brand" href="./"><img src="assets/favicon.png" alt="" width="34" height="34">Pawformance</a>
+      <nav class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#pack">Animals</a>
+        <a href="#faq">FAQ</a>
+        <a class="gh" href="https://github.com/dudo50/pawformance">GitHub ★</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero" style="padding-top:40px">
+        <h1>Your Mac's <span>pawformance</span>,<br>right in the menu bar.</h1>
+        <p class="lead">A cat, dog, fox, bunny or horse that runs as fast as your CPU works and naps when your Mac is idle. Free, open source, and about 1% CPU.</p>
+        <div class="cta">
+          <a class="btn primary" href="https://github.com/dudo50/pawformance/releases/latest/download/Pawformance.dmg">⬇ Download for Mac</a>
+          <a class="btn" href="https://github.com/dudo50/pawformance">★ Star on GitHub</a>
+        </div>
+        <div class="fine">macOS 13+ · Apple silicon &amp; Intel · MIT licensed</div>
+        <div class="brew"><span>brew install --cask dudo50/tap/pawformance</span><button type="button" id="copy">Copy</button></div>
+        <div class="demo"><img src="assets/hero.gif" width="960" height="300" alt="Pawformance in the macOS menu bar: animals run faster as CPU load rises, and the cat naps when idle"></div>
+      </section>
+
+      <section id="features">
+        <h2>Small pet. Serious monitor.</h2>
+        <p class="sub">The pet is the fun part. Click it and you get a real system monitor with live graphs.</p>
+        <div class="grid">
+          <div class="card"><div class="emoji">⚡</div><h3>Follows what matters</h3><p>Speed tracks CPU, GPU, memory or network throughput. You choose.</p></div>
+          <div class="card"><div class="emoji">💤</div><h3>Naps when idle</h3><p>Under 5% load your pet curls up with floating z's. Horses doze standing up.</p></div>
+          <div class="card"><div class="emoji">📊</div><h3>Live stats popover</h3><p>Sparklines, per-core CPU, GPU, memory, network up/down, thermals and uptime.</p></div>
+          <div class="card"><div class="emoji">🪶</div><h3>Featherlight</h3><p>About 1% CPU at full sprint. Frames are pre-rendered and swapped in a Core Animation layer.</p></div>
+          <div class="card"><div class="emoji">🔋</div><h3>Energy-aware</h3><p>Respects Low Power Mode and Reduce Motion, and stops completely while the display sleeps.</p></div>
+          <div class="card"><div class="emoji">🔒</div><h3>Private by design</h3><p>No network requests, no analytics, no account. Just a pet and some kernel counters.</p></div>
+        </div>
+        <div class="stats">
+          <div class="stat"><b>8</b><span>animals</span></div>
+          <div class="stat"><b>3</b><span>gaits: gallop, hop, trot</span></div>
+          <div class="stat"><b>~1%</b><span>own CPU at full sprint</span></div>
+          <div class="stat"><b>0</b><span>trackers</span></div>
+        </div>
+      </section>
+
+      <section id="pack">
+        <h2>Meet the pack</h2>
+        <p class="sub">Every animal is drawn from code by a small procedural animation rig: no sprite sheets, crisp at any size. Adding your own takes about 30 lines.</p>
+        <div class="pack">
+          <div class="runner"><img src="assets/runners/cat.gif" width="248" height="144" alt="Running cat silhouette" loading="lazy"><b>Cat</b><span>Sprints, naps, judges you</span></div>
+          <div class="runner"><img src="assets/runners/dog.gif" width="248" height="144" alt="Running dog silhouette" loading="lazy"><b>Dog</b><span>Floppy ears, pure joy</span></div>
+          <div class="runner"><img src="assets/runners/corgi.gif" width="248" height="144" alt="Running corgi silhouette" loading="lazy"><b>Corgi</b><span>Tiny legs, max effort</span></div>
+          <div class="runner"><img src="assets/runners/fox.gif" width="248" height="144" alt="Running fox silhouette" loading="lazy"><b>Fox</b><span>Quick and very fluffy</span></div>
+          <div class="runner"><img src="assets/runners/bunny.gif" width="248" height="144" alt="Hopping bunny silhouette" loading="lazy"><b>Bunny</b><span>Hops harder as you compile</span></div>
+          <div class="runner"><img src="assets/runners/horse.gif" width="248" height="144" alt="Galloping horse silhouette" loading="lazy"><b>Horse</b><span>Full gallop, fans spinning</span></div>
+          <div class="runner"><img src="assets/runners/cheetah.gif" width="248" height="144" alt="Running cheetah silhouette" loading="lazy"><b>Cheetah</b><span>For 100% CPU</span></div>
+          <div class="runner"><img src="assets/runners/hamster.gif" width="248" height="144" alt="Trotting hamster silhouette" loading="lazy"><b>Hamster</b><span>Wheel-certified athlete</span></div>
+        </div>
+        <p class="fine" style="margin-top:18px">Want a penguin or a dino? <a href="https://github.com/dudo50/pawformance/blob/main/CONTRIBUTING.md#add-an-animal-in-5-minutes">Add an animal in 5 minutes →</a></p>
+      </section>
+
+      <section id="screenshots" class="shot">
+        <h2>One click for the details</h2>
+        <p class="sub">Stats, your pack and settings live in a tidy popover. Right-click the pet for a quick menu.</p>
+        <picture>
+          <source media="(prefers-color-scheme: light)" srcset="assets/screenshot-light.png">
+          <img src="assets/screenshot-dark.png" width="2104" height="1042" alt="Pawformance popover with Stats, Pack and Settings tabs" loading="lazy">
+        </picture>
+      </section>
+
+      <section id="faq">
+        <h2>FAQ</h2>
+        <details><summary>Does Pawformance slow down my Mac?</summary><p>No. It samples once per second and uses about 1% of one core at full sprint. It never redraws faster than the stride needs, caps itself in Low Power Mode and stops while the display sleeps.</p></details>
+        <details><summary>Is it free? Is there a catch?</summary><p>It's free and open source under the MIT license, with no ads, accounts or tracking. If you like it, a GitHub star helps others find it.</p></details>
+        <details><summary>Is this a RunCat alternative?</summary><p>Yes. Pawformance is an independent, open-source take on the menu bar runner idea, with 8 original animals, GPU, memory and network modes, a nap mode and a built-in stats popover. It isn't affiliated with RunCat.</p></details>
+        <details><summary>macOS says it can't verify the developer. What do I do?</summary><p>Builds aren't notarized yet. Open <b>System Settings → Privacy &amp; Security</b> and click <b>Open Anyway</b>, or run <code>xattr -dr com.apple.quarantine /Applications/Pawformance.app</code> once.</p></details>
+        <details><summary>How is CPU usage measured?</summary><p>From the kernel's per-core tick counters, the same source as Activity Monitor. Memory "used" is app + wired + compressed memory, also matching Activity Monitor.</p></details>
+        <details><summary>Which Macs are supported?</summary><p>Any Mac on macOS 13 Ventura or later. It's a universal app for Apple silicon and Intel.</p></details>
+      </section>
+
+      <section class="final">
+        <h2>Give your menu bar a pet.</h2>
+        <p class="sub" style="margin:0 auto 26px">It takes ten seconds, and you'll never wonder whether your Mac is busy again.</p>
+        <div class="cta">
+          <a class="btn primary" href="https://github.com/dudo50/pawformance/releases/latest/download/Pawformance.dmg">⬇ Download Pawformance</a>
+          <a class="btn" href="https://github.com/dudo50/pawformance">View source</a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>Pawformance is free and open source (MIT). Made with 🐾 and Swift.</span>
+      <span><a href="https://github.com/dudo50/pawformance">GitHub</a> · <a href="https://github.com/dudo50/pawformance/releases">Releases</a> · <a href="https://github.com/dudo50/pawformance/issues">Issues</a></span>
+    </footer>
+  </div>
+  <script>
+    document.getElementById('copy').addEventListener('click', function () {
+      var btn = this;
+      try {
+        navigator.clipboard.writeText('brew install --cask dudo50/tap/pawformance').then(function () {
+          btn.textContent = 'Copied';
+          setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
+        });
+      } catch (e) { /* clipboard unavailable */ }
+    });
+  </script>
+</body>
+</html>

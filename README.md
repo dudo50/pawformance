@@ -1,0 +1,188 @@
+<p align="center">
+  <img src="docs/assets/icon-512.png" width="128" height="128" alt="Pawformance app icon: a cat sprinting over a CPU meter">
+</p>
+
+<h1 align="center">Pawformance</h1>
+
+<p align="center">
+  <b>A menu bar pet that runs as fast as your Mac works.</b><br>
+  Cats, dogs, foxes, bunnies and more sprint across your macOS menu bar at the speed of your CPU, GPU, memory or network.
+</p>
+
+<p align="center">
+  <a href="https://github.com/dudo50/pawformance/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/dudo50/pawformance?color=ff6e4a&label=release"></a>
+  <a href="https://github.com/dudo50/pawformance/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/dudo50/pawformance/total?color=ff3d77"></a>
+  <a href="https://github.com/dudo50/pawformance/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/dudo50/pawformance?style=flat&color=ffb547"></a>
+  <img alt="macOS 13+" src="https://img.shields.io/badge/macOS-13%2B-1d1b26?logo=apple">
+  <img alt="Apple silicon and Intel" src="https://img.shields.io/badge/universal-Apple%20silicon%20%2B%20Intel-1d1b26">
+  <a href="https://github.com/dudo50/pawformance/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/dudo50/pawformance/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/github/license/dudo50/pawformance?color=7b5cff"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/dudo50/pawformance/releases/latest/download/Pawformance.dmg"><b>⬇ Download for Mac</b></a> ·
+  <a href="https://dudo50.github.io/pawformance/">Website</a> ·
+  <a href="#-meet-the-pack">Meet the pack</a> ·
+  <a href="CONTRIBUTING.md#add-an-animal-in-5-minutes">Add your own animal</a>
+</p>
+
+<p align="center">
+  <img src="docs/assets/hero.gif" width="860" alt="Pawformance in the macOS menu bar: a cat, dog, cheetah, fox, bunny and corgi run faster as CPU load rises, then the cat naps when the Mac is idle">
+</p>
+
+Pawformance is a **free, open-source macOS menu bar app that shows your CPU usage as a running animal**. The busier your Mac, the faster your pet runs. When your Mac idles, it curls up for a nap. It's a lightweight, privacy-friendly **RunCat alternative** written natively in Swift, with eight original animals drawn entirely from code.
+
+## ✨ Features
+
+- 🐾 **Eight animals, three gaits.** Cat, Dog, Corgi, Fox, Bunny, Horse, Cheetah and Hamster. Each gallops, hops or trots with its own build.
+- ⚡ **Speed follows what you care about:** CPU, GPU, memory or network throughput.
+- 💤 **Naps when idle.** Below 5% load your pet curls up with floating z's. Horses doze standing up, like real horses do.
+- 💨 **Speed lines at heavy load**, plus optional **heat colors** (green → orange → red).
+- 📊 **A real system monitor in the popover:** live sparklines, per-core CPU bars, GPU utilization, memory used and total, network up/down, thermal state and uptime.
+- 🪶 **Featherlight.** About **1% CPU while sprinting** and under 20 MB of memory (measured on Apple silicon). Frames are rasterized once and swapped in a Core Animation layer. Nothing is redrawn or re-laid out per frame.
+- 🔋 **Energy-aware.** Choose Saver, Balanced or Smooth frame caps. Low Power Mode and Reduce Motion are respected automatically, and the animation stops completely while the display sleeps.
+- 🌗 **Crisp everywhere.** Vector-drawn, so it's sharp on any display and matches light and dark menu bars.
+- 🖱️ **Right-click** for a quick menu to switch animals or metrics. Run left or right, show or hide the percentage, launch at login.
+- 🔒 **Private by design.** No network requests, no analytics, no accounts. Open source under MIT.
+
+## 🐾 Meet the pack
+
+<p align="center">
+  <img src="docs/assets/pack.gif" width="860" alt="All eight Pawformance runners running at once: cat, dog, corgi, fox, bunny, horse, cheetah and hamster">
+</p>
+
+| Runner | Gait | Personality |
+| --- | --- | --- |
+| 🐈 Cat | gallop | The classic. Sprints, naps, judges you. |
+| 🐕 Dog | gallop | Floppy ears, wagging tail, pure joy. |
+| 🐶 Corgi | gallop | Tiny legs. Maximum effort. |
+| 🦊 Fox | gallop | Quick, brown, and very fluffy. |
+| 🐇 Bunny | hop | Hops harder the more you compile. |
+| 🐎 Horse | gallop | Full gallop when the fans spin up. |
+| 🐆 Cheetah | gallop | For when your CPU hits 100%. |
+| 🐹 Hamster | trot | A wheel-certified athlete. |
+
+**Want a penguin, a dino or your own dog?** Every animal is about 30 lines of numbers. See [Add an animal in 5 minutes](CONTRIBUTING.md#add-an-animal-in-5-minutes).
+
+## 📸 Screenshots
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshot-dark.png">
+  <img src="docs/assets/screenshot-light.png" alt="Pawformance popover: the Stats tab with CPU, GPU, memory and network sparklines; the Pack tab to choose an animal; and the Settings tab">
+</picture>
+
+## 📦 Install
+
+**Download:** grab [**Pawformance.dmg**](https://github.com/dudo50/pawformance/releases/latest/download/Pawformance.dmg) and drag it to Applications.
+
+**Homebrew:**
+
+```bash
+brew install --cask dudo50/tap/pawformance
+```
+
+**Build from source** (Xcode or just the Command Line Tools):
+
+```bash
+git clone https://github.com/dudo50/pawformance.git && cd pawformance && ./scripts/build-app.sh && open dist/Pawformance.app
+```
+
+> [!NOTE]
+> **First launch:** Pawformance isn't notarized by Apple yet (that needs a paid developer account), so macOS will warn that it can't verify the developer. Open **System Settings → Privacy & Security** and click **Open Anyway**. Alternatively, run `xattr -dr com.apple.quarantine /Applications/Pawformance.app` once. The source is right here if you'd like to check what you're running.
+
+Requires macOS 13 Ventura or later. Universal binary for Apple silicon and Intel.
+
+## ⚙️ How it works
+
+Pawformance reads the same kernel counters Activity Monitor uses (`host_processor_info`, `host_statistics64`, IOKit accelerator statistics and interface byte counters) once per second. It maps the chosen load onto a stride rate: a gentle trot at idle, a full sprint at 100%.
+
+The animals aren't sprite sheets. Each one is a set of proportions (body length, leg segments, ear and tail style) fed to a small **procedural animation rig**:
+
+- legs swing on phase-offset sinusoids, and knees fold only during the swing phase;
+- the spine stretches and gathers each stride, arching when the legs gather;
+- the lowest paw is pinned to the ground, and a little airtime is added at full stretch;
+- far-side legs are drawn semi-transparent for depth, and the eye is a cut-out.
+
+That makes every runner resolution-independent and smooth (12 frames per stride), and it lets a new animal be added without drawing a single pixel. The same code renders the menu bar frames, the app icon and every GIF in this README.
+
+## 🆚 Why another menu bar runner?
+
+| | Pawformance |
+| --- | --- |
+| Price | Free, MIT licensed |
+| Animals | 8 built in, add more with a pull request |
+| Speed source | CPU, GPU, memory or network |
+| Idle behaviour | Naps (with z's) |
+| Stats | Per-core CPU, GPU, memory, network, thermals, uptime |
+| Own CPU usage | About 1% at full sprint |
+| Telemetry | None |
+
+Pawformance is an independent project inspired by the much-loved idea of menu bar runners. It isn't affiliated with RunCat or its authors, and all of its artwork is original.
+
+## 🗺️ Roadmap
+
+- [ ] More animals: penguin (waddle), dinosaur, bird (flight). [Help wanted!](https://github.com/dudo50/pawformance/issues?q=is%3Aissue+is%3Aopen+label%3A%22new+animal%22)
+- [ ] Top processes in the Stats tab
+- [ ] Multiple runners at once (for example, a cat for CPU and a dog for memory)
+- [ ] Localization
+- [ ] Notarized builds and auto-updates (Sparkle)
+
+Have an idea? [Open a discussion](https://github.com/dudo50/pawformance/discussions) or [request an animal](https://github.com/dudo50/pawformance/issues/new?template=new_animal.yml).
+
+## ❓ FAQ
+
+<details>
+<summary><b>Does Pawformance slow down my Mac?</b></summary>
+
+No. It samples once per second and, at full sprint, uses about 1% of one core. It never redraws faster than the stride needs, it caps itself in Low Power Mode, and it stops completely while the display sleeps.
+</details>
+
+<details>
+<summary><b>How is CPU usage calculated?</b></summary>
+
+From per-core tick counters (`user + system + nice` over the total) since the previous sample: the same source as Activity Monitor's CPU graph. Memory "used" is app + wired + compressed memory, also matching Activity Monitor.
+</details>
+
+<details>
+<summary><b>Why does macOS say it can't verify the developer?</b></summary>
+
+Builds are ad-hoc signed, not notarized. See the note under Install. The release workflow already supports Developer ID signing and notarization once a certificate is added.
+</details>
+
+<details>
+<summary><b>Does it collect any data?</b></summary>
+
+No. Pawformance makes no network requests at all. The only links it opens are the GitHub pages you click on.
+</details>
+
+<details>
+<summary><b>Can I hide the percentage or make the pet run left?</b></summary>
+
+Yes. Both are in the Settings tab and the right-click menu.
+</details>
+
+<details>
+<summary><b>Is there a Windows or Linux version?</b></summary>
+
+Not yet. Pawformance is a native macOS app. The animal rig in `PawKit` is plain Core Graphics and could be ported, so contributions are welcome.
+</details>
+
+## 🤝 Contributing
+
+Pull requests are very welcome, especially **new animals**. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Issues labelled [`good first issue`](https://github.com/dudo50/pawformance/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) are a great place to begin.
+
+```bash
+swift build && ./scripts/test.sh          # build + tests
+swift run pawformance-assets contact .    # contact sheet of every animal, every frame
+./scripts/render-assets.sh                # regenerate icon, GIFs and screenshots
+```
+
+If Pawformance made you smile, **[give it a ⭐](https://github.com/dudo50/pawformance/stargazers)**. It really helps other Mac users find it.
+
+<a href="https://star-history.com/#dudo50/pawformance&Date">
+  <img src="https://api.star-history.com/svg?repos=dudo50/pawformance&type=Date" alt="Star history chart for Pawformance" width="600">
+</a>
+
+## 📄 License
+
+[MIT](LICENSE). Made with 🐾 and Swift.

@@ -1,0 +1,118 @@
+import AppKit
+import PawKit
+import SwiftUI
+
+/// Hidden command-line helpers for development and docs:
+///
+///   Pawformance --render-screenshots <dir>   popover screenshots (light + dark) for the README
+///   Pawformance --diagnose                   prints status item geometry, then quits
+enum DevTools {
+    static var diagnose: Bool { CommandLine.arguments.contains("--diagnose") }
+
+    /// Returns true when a dev command ran and the app should exit.
+    static func run() -> Bool {
+        let args = CommandLine.arguments
+        if let i = args.firstIndex(of: "--render-screenshots") {
+            let dir = URL(fileURLWithPath: i + 1 < args.count ? args[i + 1] : ".")
+            renderScreenshots(to: dir)
+            return true
+        }
+        return false
+    }
+
+    static func report(button: NSStatusBarButton, runner: NSView) {
+        let rect = button.cell?.imageRect(forBounds: button.bounds) ?? .zero
+        let hasContents = runner.layer?.contents != nil
+        print("""
+        status button bounds: \(button.bounds)
+        image rect:           \(rect)
+        runner frame:         \(runner.frame)
+        runner has frame img: \(hasContents)
+        title:                '\(button.title)'
+        appearance:           \(button.effectiveAppearance.name.rawValue)
+        window:               \(button.window.map { "\($0.frame)" } ?? "none")
+        """)
+        fflush(stdout)
+    }
+
+    private static func renderScreenshots(to dir: URL) {
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let settings = AppSettings.shared
+        let monitor = SystemMonitor()
+        monitor.injectDemoData()
+        let runner = RunnerState()
+        let sprite = RunnerSprite(species: settings.species)
+        runner.image = RunnerSprite.image(sprite.run[3], height: 54, color: .paw, template: false)
+        runner.strideRate = 2.1
+
+        for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+            var shots: [CGImage] = []
+            for tab in PopoverView.Tab.allCases {
+                let view = PopoverView(settings: settings, monitor: monitor, runner: runner,
+                                       onQuit: {}, onActivityMonitor: {}, initialTab: tab)
+                let host = NSHostingView(rootView: view)
+                host.appearance = NSAppearance(named: appearance)
+                let size = host.fittingSize
+                let window = NSWindow(contentRect: NSRect(x: -4000, y: -4000, width: size.width, height: size.height),
+                                      styleMask: .borderless, backing: .buffered, defer: false)
+                window.appearance = NSAppearance(named: appearance)
+                let card = NSVisualEffectView(frame: NSRect(origin: .zero, size: size))
+                card.material = .popover
+                card.state = .active
+                card.wantsLayer = true
+                card.layer?.cornerRadius = 14
+                card.layer?.masksToBounds = true
+                host.frame = card.bounds
+                card.addSubview(host)
+                window.contentView = card
+                window.orderFrontRegardless()
+                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                host.layoutSubtreeIfNeeded()
+                if let rep = card.bitmapImageRepForCachingDisplay(in: card.bounds) {
+                    card.cacheDisplay(in: card.bounds, to: rep)
+                    if let img = rep.cgImage { shots.append(img) }
+                }
+                window.orderOut(nil)
+            }
+            // Side by side on a transparent background.
+            let gap = 32
+            let w = shots.reduce(0) { $0 + $1.width } + gap * (shots.count - 1)
+            let h = shots.map(\.height).max() ?? 0
+            guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+                                      space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { continue }
+            var x = 0
+            for img in shots {
+                ctx.draw(img, in: CGRect(x: x, y: h - img.height, width: img.width, height: img.height))
+                x += img.width + gap
+            }
+            let url = dir.appendingPathComponent("screenshot-\(name).png")
+            if let out = ctx.makeImage() {
+                try? NSBitmapImageRep(cgImage: out).representation(using: .png, properties: [:])?.write(to: url)
+                print("wrote \(url.lastPathComponent) \(w)×\(h)")
+            }
+        }
+    }
+}
+
+extension SystemMonitor {
+    /// Plausible numbers for screenshots.
+    func injectDemoData() {
+        var s = SystemSnapshot()
+        s.cpu = 0.37
+        s.perCore = [0.62, 0.48, 0.55, 0.31, 0.12, 0.08, 0.21, 0.05, 0.44, 0.18]
+        s.gpu = 0.22
+        s.memoryUsed = 11_700_000_000
+        s.memoryTotal = 17_179_869_184
+        s.netDown = 2_400_000
+        s.netUp = 180_000
+        var h: [Metric: [Double]] = [:]
+        for (k, m) in Metric.allCases.enumerated() {
+            h[m] = (0..<Self.historyLength).map { i in
+                let x = Double(i) / 9 + Double(k)
+                return max(0.02, min(0.98, 0.35 + 0.22 * sin(x) + 0.12 * sin(x * 2.7 + 1) + Double(k) * 0.04))
+            }
+        }
+        setDemo(snapshot: s, history: h)
+    }
+}

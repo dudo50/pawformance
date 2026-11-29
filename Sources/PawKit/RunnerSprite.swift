@@ -1,0 +1,168 @@
+import CoreGraphics
+import Foundation
+#if canImport(AppKit)
+import AppKit
+#endif
+
+/// All frames of one animal, fitted into the menu bar canvas.
+public final class RunnerSprite {
+    /// Canvas in points. 18pt tall fits every menu bar, notch or not.
+    public static let canvas = CGSize(width: 31, height: 18)
+    public static let runFrameCount = 12
+    public static let napFrameCount = 12
+
+    public let species: Species
+    public let run: [SpriteFrame]
+    /// Run frames with speed lines, used under heavy load.
+    public let turbo: [SpriteFrame]
+    public let nap: [SpriteFrame]
+
+    public init(species: Species) {
+        self.species = species
+        let n = Self.runFrameCount
+        let rawRun = (0..<n).map { RunnerRenderer.run(species, t: CGFloat($0) / CGFloat(n)) }
+        let rawNap = (0..<Self.napFrameCount).map { RunnerRenderer.nap(species, t: CGFloat($0) / CGFloat(Self.napFrameCount)) }
+
+        // Fit the whole stride (not each frame) so the animal never jitters in size.
+        let box = rawRun.reduce(CGRect.null) { $0.union($1.bounds) }
+        let reserve: CGFloat = 3.6, right: CGFloat = 0.4, ground: CGFloat = 0.35, top: CGFloat = 0.25
+        let availW = Self.canvas.width - reserve - right
+        let availH = Self.canvas.height - ground - top
+        let scale = min(availW / box.width, availH / box.height)
+        let x0 = reserve + (availW - box.width * scale) / 2
+        let fit = CGAffineTransform(translationX: x0, y: ground)
+            .scaledBy(x: scale, y: scale)
+            .translatedBy(x: -box.minX, y: -box.minY)
+
+        run = rawRun.map { $0.transformed(fit) }
+
+        // Naps can be longer than strides (head on paws); nudge them back inside if needed.
+        let napBox = rawNap.reduce(CGRect.null) { $0.union($1.bounds.applying(fit)) }
+        let overflow = max(0, napBox.maxX - (Self.canvas.width - right))
+        let napFit = fit.concatenating(CGAffineTransform(translationX: -overflow, y: 0))
+
+        // Sleepy z's drift up from the head, kept inside the canvas.
+        nap = rawNap.enumerated().map { i, raw in
+            var f = raw.transformed(napFit)
+            let t = CGFloat(i) / CGFloat(Self.napFrameCount)
+            let ceiling = Self.canvas.height - 0.4
+            for k in 0..<3 {
+                let p = (t + CGFloat(k) / 3).truncatingRemainder(dividingBy: 1)
+                guard p < 0.9 else { continue }
+                let size = 1.1 + p * 1.5
+                let start = f.anchor + CGPoint(x: -1.4, y: 0.6)
+                let rise = max(0, min(p * 6, ceiling - size - start.y))
+                let o = CGPoint(x: start.x - p * 6.5, y: start.y + rise)
+                let z = [o + CGPoint(x: 0, y: size), o + CGPoint(x: size, y: size), o, o + CGPoint(x: size, y: 0)]
+                f.accents.append(Geo.stroke(z, width: 0.5 + p * 0.15))
+            }
+            return f
+        }
+
+        // Speed lines trail behind the animal at hip height.
+        let h = box.height * scale
+        turbo = run.enumerated().map { i, frame in
+            var f = frame
+            for (k, level) in [CGFloat(0.38), 0.56, 0.72].enumerated() {
+                let jitter = CGFloat((i + k * 2) % 3) * 0.45
+                let len: CGFloat = [2.4, 3.2, 2.0][k]
+                let endX = x0 - 0.2 - jitter
+                let y = ground + h * level
+                f.accents.append(Geo.capsule(CGPoint(x: endX - len, y: y), 0.28, CGPoint(x: endX, y: y), 0.36))
+            }
+            return f
+        }
+    }
+
+    // MARK: Drawing
+
+    /// Draws `frame` scaled into `rect`, keeping aspect ratio.
+    public static func draw(_ frame: SpriteFrame, in ctx: CGContext, rect: CGRect, color: CGColor,
+                            flip: Bool = false, faintAlpha: CGFloat = 0.45, accentAlpha: CGFloat = 0.8) {
+        ctx.saveGState()
+        let s = min(rect.width / canvas.width, rect.height / canvas.height)
+        ctx.translateBy(x: rect.minX + (rect.width - canvas.width * s) / 2,
+                        y: rect.minY + (rect.height - canvas.height * s) / 2)
+        ctx.scaleBy(x: s, y: s)
+        if flip {
+            ctx.translateBy(x: canvas.width, y: 0)
+            ctx.scaleBy(x: -1, y: 1)
+        }
+        let opaque = color.copy(alpha: 1) ?? color
+        ctx.setAlpha(color.alpha)
+        ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+
+        // Far legs in their own layer so overlapping joints don't double up.
+        ctx.setAlpha(faintAlpha)
+        ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+        ctx.setFillColor(opaque)
+        for p in frame.faint { ctx.addPath(p); ctx.fillPath() }
+        ctx.endTransparencyLayer()
+        ctx.setAlpha(1)
+
+        ctx.setFillColor(opaque)
+        for p in frame.solid { ctx.addPath(p); ctx.fillPath() }
+        ctx.setBlendMode(.clear)
+        for p in frame.holes { ctx.addPath(p); ctx.fillPath() }
+        ctx.setBlendMode(.normal)
+
+        ctx.setAlpha(accentAlpha)
+        ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+        ctx.setFillColor(opaque)
+        for p in frame.accents { ctx.addPath(p); ctx.fillPath() }
+        ctx.endTransparencyLayer()
+
+        ctx.endTransparencyLayer()
+        ctx.restoreGState()
+    }
+
+    /// A pre-rasterized frame for swapping into a CALayer (`scale` = pixels per point).
+    public static func cgImage(_ frame: SpriteFrame, height: CGFloat = 18, scale: CGFloat = 2,
+                               color: CGColor, flip: Bool = false) -> CGImage? {
+        let w = Int((canvas.width * height / canvas.height).rounded(.up) * scale), h = Int(height * scale)
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        draw(frame, in: ctx, rect: CGRect(x: 0, y: 0, width: w, height: h), color: color, flip: flip)
+        return ctx.makeImage()
+    }
+
+    #if canImport(AppKit)
+    /// A resolution-independent image of `frame`. Template images adapt to light/dark menu bars.
+    public static func image(_ frame: SpriteFrame, height: CGFloat = 18, color: NSColor = .black,
+                             template: Bool = true, flip: Bool = false) -> NSImage {
+        let size = NSSize(width: (canvas.width * height / canvas.height).rounded(.up), height: height)
+        let image = NSImage(size: size, flipped: false) { rect in
+            guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
+            draw(frame, in: ctx, rect: rect, color: color.cgColor, flip: flip)
+            return true
+        }
+        image.isTemplate = template
+        return image
+    }
+
+    /// Like `image`, but rasterized once at 1× and 2× so showing it is a cheap blit.
+    /// This is what the menu bar uses: redraws cost almost nothing.
+    public static func bitmapImage(_ frame: SpriteFrame, height: CGFloat = 18, color: NSColor = .black,
+                                   template: Bool = true, flip: Bool = false) -> NSImage {
+        let size = NSSize(width: (canvas.width * height / canvas.height).rounded(.up), height: height)
+        let image = NSImage(size: size)
+        for scale in [1, 2] {
+            guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width) * scale,
+                                             pixelsHigh: Int(size.height) * scale, bitsPerSample: 8, samplesPerPixel: 4,
+                                             hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+                                             bytesPerRow: 0, bitsPerPixel: 0),
+                  let ctx = NSGraphicsContext(bitmapImageRep: rep) else { continue }
+            rep.size = size
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = ctx
+            draw(frame, in: ctx.cgContext, rect: CGRect(origin: .zero, size: CGSize(width: size.width * CGFloat(scale), height: size.height * CGFloat(scale))),
+                 color: color.cgColor, flip: flip)
+            NSGraphicsContext.restoreGraphicsState()
+            image.addRepresentation(rep)
+        }
+        image.isTemplate = template
+        return image
+    }
+    #endif
+}

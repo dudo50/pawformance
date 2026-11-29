@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Toolchain
+        run: swift --version
+
+      - name: Build
+        run: swift build
+
+      - name: Test
+        run: ./scripts/test.sh
+
+      - name: Package universal app
+        run: REQUIRE_UNIVERSAL=1 ./scripts/build-app.sh
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pawformance-${{ github.sha }}
+          path: |
+            dist/Pawformance.dmg
+            dist/Pawformance.zip
+          retention-days: 14

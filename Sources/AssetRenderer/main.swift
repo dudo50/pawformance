@@ -1,0 +1,23 @@
+import AppKit
+import Foundation
+import PawKit
+
+// Usage: swift run pawformance-assets <command> [output dir]
+//   contact  – frame-by-frame sheet of every animal (for tuning)
+//   all      – icon, README GIFs, social preview and favicon into docs/assets + Resources
+
+let args = CommandLine.arguments.dropFirst()
+let command = args.first ?? "all"
+let root = URL(fileURLWithPath: args.dropFirst().first ?? FileManager.default.currentDirectoryPath)
+
+switch command {
+case "contact":
+    Assets.contactSheet(to: root.appendingPathComponent("contact.png"))
+case "zoom":
+    Assets.contactSheet(to: root.appendingPathComponent("zoom.png"), zoom: true)
+case "all":
+    Assets.renderAll(repo: root)
+default:
+    print("unknown command \(command)")
+    exit(1)
+}

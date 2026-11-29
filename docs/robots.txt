@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://dudo50.github.io/pawformance/sitemap.xml

@@ -1,0 +1,34 @@
+name: 🐾 Request an animal
+description: Which runner should join the pack next?
+title: "Add a <animal> runner"
+labels: [new animal]
+body:
+  - type: input
+    id: animal
+    attributes:
+      label: Animal
+      placeholder: "Penguin"
+    validations:
+      required: true
+  - type: dropdown
+    id: gait
+    attributes:
+      label: How does it move?
+      options:
+        - Gallop (cat, dog, horse)
+        - Hop (bunny, kangaroo)
+        - Trot (hamster, small critters)
+        - Something new (waddle, flight, slither...)
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What makes it recognisable as a silhouette?
+      description: Ears, tail, body shape, a reference photo or video of it running...
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contribution
+      options:
+        - label: I'd like to try adding it myself (see CONTRIBUTING.md, "Add an animal in 5 minutes")
