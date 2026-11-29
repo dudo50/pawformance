@@ -1,12 +1,17 @@
 name: Release
 
-# Push a tag like v1.2.0 to build, (optionally) sign and notarize, and publish a GitHub release.
+# Push a tag like v1.2.0 to build, sign with Developer ID, notarize with Apple and publish a
+# GitHub release. Re-run an existing tag with "Run workflow" to replace its downloads.
 #
-# Optional secrets:
-#   MACOS_CERTIFICATE           base64 of a Developer ID Application .p12
+# Secrets (set them with ./scripts/set-release-secrets.sh, see RELEASING.md):
+#   MACOS_CERTIFICATE           base64 of the Developer ID Application .p12
 #   MACOS_CERTIFICATE_PASSWORD  its password
-#   APPLE_ID, APPLE_TEAM_ID, APPLE_APP_PASSWORD   for notarization (app-specific password)
-#   TAP_GITHUB_TOKEN            fine-grained token with write access to dudo50/homebrew-tap
+#   NOTARY_KEY                  base64 of an App Store Connect API key (.p8)
+#   NOTARY_KEY_ID, NOTARY_ISSUER  that key's ID and issuer ID
+#   (or APPLE_ID + APPLE_APP_PASSWORD, an app-specific password, instead of the API key)
+#   TAP_GITHUB_TOKEN            optional: fine-grained token with write access to dudo50/homebrew-tap
+# Without a certificate the app is ad-hoc signed and macOS will refuse to open it until the user
+# approves it in Privacy & Security.
 on:
   push:
     tags: ["v*"]
@@ -26,9 +31,12 @@ jobs:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
       MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
       MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+      NOTARY_KEY: ${{ secrets.NOTARY_KEY }}
+      NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+      NOTARY_ISSUER: ${{ secrets.NOTARY_ISSUER }}
       APPLE_ID: ${{ secrets.APPLE_ID }}
-      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID || 'FXXAHXZ4H8' }}
       TAP_GITHUB_TOKEN: ${{ secrets.TAP_GITHUB_TOKEN }}
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -55,19 +63,62 @@ jobs:
           security import "$RUNNER_TEMP/cert.p12" -P "$MACOS_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
           security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
           security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
-          IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN" | grep 'Developer ID Application' | head -1 | sed -E 's/.*"(.*)"/\1/')"
+          IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN" | grep 'Developer ID Application' | grep "($APPLE_TEAM_ID)" | head -1 | sed -E 's/.*"(.*)"/\1/')"
+          if [ -z "$IDENTITY" ]; then
+            echo "::error::No 'Developer ID Application … ($APPLE_TEAM_ID)' identity in MACOS_CERTIFICATE"
+            security find-identity -v -p codesigning "$KEYCHAIN"
+            exit 1
+          fi
+          echo "Signing as: $IDENTITY"
           echo "SIGN_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+          echo "KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"
 
       - name: Build universal app
         run: REQUIRE_UNIVERSAL=1 ./scripts/build-app.sh "$VERSION"
 
-      - name: Notarize
-        if: env.MACOS_CERTIFICATE != '' && env.APPLE_ID != ''
+      - name: Check the signature
+        if: env.SIGN_IDENTITY != ''
         run: |
-          xcrun notarytool submit dist/Pawformance.dmg --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" \
-            --password "$APPLE_APP_PASSWORD" --wait
+          codesign --verify --deep --strict --verbose=2 dist/Pawformance.app
+          codesign -dvv dist/Pawformance.app 2>&1 | grep -E "Authority|TeamIdentifier|Timestamp|Runtime|flags"
+          codesign -dvv dist/Pawformance.app 2>&1 | grep -q "TeamIdentifier=$APPLE_TEAM_ID"
+          codesign -dvv dist/Pawformance.app 2>&1 | grep -q "flags=.*runtime"
+
+      - name: Notarize and staple
+        if: env.SIGN_IDENTITY != ''
+        run: |
+          if [ -n "$NOTARY_KEY" ]; then
+            echo "$NOTARY_KEY" | base64 --decode > "$RUNNER_TEMP/notary.p8"
+            AUTH=(--key "$RUNNER_TEMP/notary.p8" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER")
+          elif [ -n "$APPLE_ID" ]; then
+            AUTH=(--apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD")
+          else
+            echo "::error::The app is signed but there are no notarization credentials (NOTARY_KEY or APPLE_ID)."
+            exit 1
+          fi
+          # The disk image carries a timestamped Developer ID signature too (older tags' build
+          # script didn't add a timestamp), then Apple checks the image and the app inside it.
+          codesign --force --timestamp --sign "$SIGN_IDENTITY" dist/Pawformance.dmg
+          xcrun notarytool submit dist/Pawformance.dmg "${AUTH[@]}" --wait --timeout 45m \
+            --output-format json > "$RUNNER_TEMP/notary.json" || true
+          cat "$RUNNER_TEMP/notary.json"
+          STATUS="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("status", ""))' "$RUNNER_TEMP/notary.json")"
+          if [ "$STATUS" != "Accepted" ]; then
+            ID="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("id", ""))' "$RUNNER_TEMP/notary.json")"
+            [ -n "$ID" ] && xcrun notarytool log "$ID" "${AUTH[@]}"
+            echo "::error::Notarization failed: $STATUS"
+            exit 1
+          fi
+          # Staple the tickets so Gatekeeper is happy even offline, then rebuild the zip from the
+          # stapled app.
           xcrun stapler staple dist/Pawformance.dmg
+          xcrun stapler staple dist/Pawformance.app
+          rm dist/Pawformance.zip
+          ditto -c -k --sequesterRsrc --keepParent dist/Pawformance.app dist/Pawformance.zip
           (cd dist && shasum -a 256 Pawformance.zip Pawformance.dmg > SHA256SUMS.txt)
+          spctl --assess --type execute --verbose=2 dist/Pawformance.app
+          spctl --assess --type open --context context:primary-signature --verbose=2 dist/Pawformance.dmg
+          xcrun stapler validate dist/Pawformance.dmg
 
       - name: Release notes
         run: |
@@ -105,3 +156,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -am "pawformance $VERSION" && git push || echo "Tap already up to date"
+
+      - name: Remove the signing keychain
+        if: always() && env.KEYCHAIN != ''
+        run: security delete-keychain "$KEYCHAIN" || true

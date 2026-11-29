@@ -3,8 +3,9 @@
 #
 #   ./scripts/build-app.sh [version]
 #
-# Optional signing: export SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)".
-# Without it the app is ad-hoc signed (fine for local use; see README for Gatekeeper notes).
+# Optional signing: export SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" to sign
+# with the hardened runtime and secure timestamps, ready for notarization (the release workflow
+# notarizes and staples). Without it the app is ad-hoc signed, fine for local use.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -77,7 +78,7 @@ hdiutil create -quiet -volname "Pawformance" -srcfolder "$STAGE" -ov -format UDZ
 rm -rf "$STAGE"
 
 if [ -n "${SIGN_IDENTITY:-}" ]; then
-  codesign --force --sign "$SIGN_IDENTITY" dist/Pawformance.dmg
+  codesign --force --timestamp --sign "$SIGN_IDENTITY" dist/Pawformance.dmg
 fi
 
 ( cd dist && shasum -a 256 Pawformance.zip Pawformance.dmg | tee SHA256SUMS.txt )
