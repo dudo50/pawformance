@@ -24,6 +24,9 @@ public final class RunnerSprite {
     /// The signature trick's frames.
     public var trick: [SpriteFrame] { tricks[species.trick] ?? [] }
 
+    /// The animal standing still, at the same scale as its run (the animal picker).
+    public static func standing(_ s: Species) -> SpriteFrame { Rig.standing(s) ?? RunnerSprite(species: s).run(at: 0) }
+
     /// The frame nearest to `phase` (0…1) of the stride, breath or trick, whatever the frame count.
     public func run(at phase: Double) -> SpriteFrame { Self.pick(run, phase) }
     public func turbo(at phase: Double) -> SpriteFrame { Self.pick(turbo, phase) }

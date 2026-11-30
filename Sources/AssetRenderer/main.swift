@@ -5,6 +5,7 @@ import PawKit
 // Usage: swift run pawformance-assets <command> [output dir]
 //   contact  – frame-by-frame sheet of every animal (for tuning)
 //   strip    – one big sheet per animal: standing, napping and ten moments of the stride
+//   standing – every animal standing still (the animal picker's pose)
 //   icon     – the app icon at 1024 px and at Dock/Finder/menu sizes, side by side
 //   appstore – Mac App Store screenshots (2880×1800) from popover renders (see APPSTORE.md)
 //   all      – icon, README GIFs, social preview and favicon into docs/assets + Resources
@@ -36,6 +37,8 @@ case "small":
     Assets.smallSheet(to: root.appendingPathComponent("small.png"))
 case "icon":
     Assets.iconPreview(to: root.appendingPathComponent("icon-preview.png"))
+case "standing":
+    Assets.standingSheet(to: root.appendingPathComponent("standing.png"))
 case "appstore":
     // swift run pawformance-assets appstore <out dir> <dir with popover-*.png>
     let popovers = URL(fileURLWithPath: CommandLine.arguments.count > 3 ? CommandLine.arguments[3] : root.path)

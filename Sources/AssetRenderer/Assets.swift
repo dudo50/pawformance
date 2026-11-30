@@ -338,6 +338,18 @@ enum Assets {
         }
     }
 
+    /// Every animal standing still, 4 × 3, large enough to judge.
+    static func standingSheet(to url: URL) {
+        let cw = 420, ch = 280, bmp = Bitmap(4 * cw, 3 * ch)
+        bmp.fill(.hex(0xF2F1F6))
+        for (i, s) in Species.all.enumerated() {
+            let rect = CGRect(x: (i % 4) * cw, y: (2 - i / 4) * ch, width: cw, height: ch).insetBy(dx: 14, dy: 22)
+            RunnerSprite.draw(RunnerSprite.standing(s), in: bmp.ctx, rect: rect, color: .hex(0x1D1D1F))
+            bmp.text(s.name, at: CGPoint(x: rect.midX, y: rect.minY - 8), size: 20, weight: .semibold, color: .hex(0x5D5E66), align: .center)
+        }
+        bmp.savePNG(url)
+    }
+
     // MARK: - Mac App Store screenshots (2880×1800)
 
     /// Four 16:10 screenshots for the App Store listing: the runner, the pack, and the popover in

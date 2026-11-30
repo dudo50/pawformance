@@ -751,7 +751,7 @@ public enum Rig {
     /// Extra controls for the swallow: height, pitch, folded wings, a roll, sleep.
     struct BrX {
         var y: CGFloat = 0, pitch: CGFloat = 0, roll: CGFloat = 0
-        var folded = false, asleep = false
+        var folded = false, asleep = false, perched = false
         var puff: CGFloat = 1, tailLift: CGFloat = 0
     }
 
@@ -784,6 +784,14 @@ public enum Rig {
         sc.spline(birdHead.map(HW))
         sc.spline(birdBeak.map(HW))
         if x.asleep { sc.hole(lid(V(3.4, -1.2), 1.05).map(HW)) } else { sc.dot(HW(V(3.4, -1.2)), 1.05) }
+        if x.perched {
+            // Two short legs straight down to little forward-pointing feet.
+            for (off, l, k) in [(V(-1.2, -0.4), Layer.far, CGFloat(0.9)), (V(0, 0), Layer.near, CGFloat(1))] {
+                let hip = T(V(1.5, 2.8) + off), foot = hip + V(0.6, 5)
+                sc.cap(hip, foot, 0.8 * k, 0.5 * k, l)
+                sc.cap(foot, foot + V(2.6, 0.2), 0.5 * k, 0.35 * k, l)
+            }
+        }
         if x.folded {
             // Folded along the back, set off from the body by a knock-out gap.
             sc.hole(foldedGap.map(T))
@@ -816,18 +824,43 @@ public enum Rig {
     /// the canvas (and shrunk only if a long sleeper would not fit).
     public static func naps(_ s: Species, count: Int) -> [SpriteFrame] {
         guard let sp = specs[s.id], count > 0 else { return [] }
-        let run = Fit(sp)
         let built = (0..<count).map { napBuilt(s, sp, CGFloat($0) / CGFloat(count)) }
+        let fit = centred(built, scale: Fit(sp).s)
+        return built.enumerated().map { fit.frame($0.element, ph: CGFloat($0.offset) / CGFloat(count), lines: false) }
+    }
+
+    /// A fit at the run's scale (shrunk only if needed), centred in the canvas, on the ground.
+    static func centred(_ built: [Built], scale: CGFloat) -> Fit {
         var lo = CGPoint(x: CGFloat.infinity, y: CGFloat.infinity), hi = CGPoint(x: -CGFloat.infinity, y: -CGFloat.infinity)
         for o in built { o.scene.forEachPoint { x, y in
             lo = CGPoint(x: min(lo.x, x), y: min(lo.y, y + o.dy)); hi = CGPoint(x: max(hi.x, x), y: max(hi.y, y + o.dy))
         } }
         let canvas = RunnerSprite.canvas, ground: CGFloat = 0.35
         let below = max(0, hi.y), w = hi.x - lo.x, h = below - lo.y
-        let k = min(1, (canvas.width - 1) / (w * run.s), (canvas.height - ground - 0.3) / (h * run.s))
-        let sc = run.s * k
-        let fit = Fit(s: sc, tx: (canvas.width - w * sc) / 2 - lo.x * sc, ty: ground + below * sc, height: h * sc)
-        return built.enumerated().map { fit.frame($0.element, ph: CGFloat($0.offset) / CGFloat(count), lines: false) }
+        let k = min(1, (canvas.width - 1) / (w * scale), (canvas.height - ground - 0.3) / (h * scale))
+        let sc = scale * k
+        return Fit(s: sc, tx: (canvas.width - w * sc) / 2 - lo.x * sc, ty: ground + below * sc, height: h * sc)
+    }
+
+    // MARK: Standing still
+
+    /// The animal standing at rest (for the animal picker): every foot planted, spine straight,
+    /// tail and ears still, eyes open. A gait at zero stride is exactly its rest pose; the rabbit
+    /// sits in its crouch, the hamster stands in its wheel and the swallow perches, wings folded.
+    public static func standing(_ s: Species) -> SpriteFrame? {
+        guard let sp = specs[s.id] else { return nil }
+        let b: Built
+        if sp.plan == .bird {
+            var x = BrX()
+            // Perched upright, nose up, wings folded, forked tail hanging down.
+            x.folded = true; x.perched = true; x.pitch = -0.5; x.tailLift = -0.1
+            b = bird(0, 1, x)
+        } else {
+            b = build(sp, 0, 0)
+        }
+        // Rest on the lowest point, not the smoothed paw height used while running.
+        let still = Built(scene: b.scene, dy: -b.scene.lowest)
+        return centred([still], scale: Fit(sp).s).frame(still, ph: 0, lines: false)
     }
 
     static func nap(_ sp: Spec, _ pose: NapPose, _ ph: CGFloat) -> Built {
