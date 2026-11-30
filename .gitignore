@@ -2,6 +2,8 @@
 /.build
 /.swiftpm
 /dist
+/dist-appstore
+/.build-appstore
 /Packages
 *.xcodeproj
 xcuserdata/

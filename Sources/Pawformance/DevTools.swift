@@ -88,6 +88,10 @@ enum DevTools {
             }
             let ordered = PopoverView.Tab.allCases.compactMap { shots[$0] }
             write(sideBySide(ordered, gap: 32), to: dir.appendingPathComponent("screenshot-\(name).png"))
+            if CommandLine.arguments.contains("--each") {
+                // One image per tab, for composing App Store screenshots.
+                for (tab, image) in shots { write(image, to: dir.appendingPathComponent("popover-\(name)-\(tab.rawValue.lowercased()).png")) }
+            }
         }
     }
 
@@ -135,7 +139,12 @@ extension SystemMonitor {
                                   minutesRemaining: 252, cycleCount: 212, designCycles: 1000,
                                   designCapacity: 5103, fullChargeCapacity: 4700, temperature: 31,
                                   watts: -6.2, health: 0.91, healthIsEstimate: false, condition: "Normal")
+        #if APPSTORE
+        // The App Store build reads thermal pressure only, and estimates battery health.
+        s.battery?.healthIsEstimate = true
+        #else
         s.thermals = ThermalReading(cpu: 52, cpuMax: 61, gpu: 44, ssd: 38, battery: 31, fans: [1850], fanMax: [7200])
+        #endif
         var h: [Metric: [Double]] = [:]
         for (k, m) in Metric.allCases.enumerated() {
             h[m] = (0..<Self.historyLength).map { i in
@@ -149,6 +158,10 @@ extension SystemMonitor {
             let fast: Double = 0.05 * sin(x / 2.3)
             return 0.3 + slow + fast
         }
+        #if APPSTORE
+        setDemo(snapshot: s, history: h) // no temperatures, so no temperature history
+        #else
         setDemo(snapshot: s, history: h, thermalHistory: thermal)
+        #endif
     }
 }

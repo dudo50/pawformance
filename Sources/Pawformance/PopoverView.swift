@@ -158,7 +158,7 @@ struct ThermalsCard: View {
         let state = ProcessInfo.processInfo.thermalState
         MetricCard(title: "Thermals", icon: "thermometer.medium",
                    value: reading?.cpu.map { "CPU " + Self.celsius($0) } ?? pressure(state),
-                   detail: reading?.cpu == nil ? "Sensors unavailable" : pressure(state),
+                   detail: reading?.cpu == nil ? Self.noSensors : pressure(state),
                    history: history, tint: tint(state), sparkHeight: 18,
                    valueColor: state == .serious || state == .critical ? .red : nil) {
             if !extras.isEmpty {
@@ -172,6 +172,15 @@ struct ThermalsCard: View {
     }
 
     static func celsius(_ t: Double) -> String { String(format: "%.0f °C", t) }
+
+    #if APPSTORE
+    // App Store builds read macOS's thermal pressure only (the sandbox can't reach the sensors).
+    static let noSensors = "Thermal pressure"
+    static let noSensorsHelp = "macOS reports how hard it is working to stay cool."
+    #else
+    static let noSensors = "Sensors unavailable"
+    static let noSensorsHelp = "Temperature sensors aren't readable on this Mac."
+    #endif
 
     private var extras: String {
         guard let r = reading else { return "" }
@@ -204,7 +213,7 @@ struct ThermalsCard: View {
     }
 
     private func help(_ s: ProcessInfo.ThermalState) -> String {
-        guard let r = reading else { return "Thermal pressure: \(pressure(s)). Temperature sensors aren't readable on this Mac." }
+        guard let r = reading else { return "Thermal pressure: \(pressure(s)). \(Self.noSensorsHelp)" }
         var lines = ["Thermal pressure: \(pressure(s))."]
         if let c = r.cpu, let m = r.cpuMax { lines.append("CPU average \(Self.celsius(c)), hottest sensor \(Self.celsius(m)).") }
         if let b = r.battery { lines.append("Battery \(Self.celsius(b)).") }

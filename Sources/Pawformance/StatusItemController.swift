@@ -121,6 +121,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
             DispatchQueue.main.asyncAfter(deadline: .now() + 7) { [self] in
                 if let button = statusItem.button { DevTools.report(button: button, runner: runnerView) }
                 let s = monitor.snapshot
+                print("metrics:              GPU \(s.gpu.map { Format.percent($0) } ?? "-") · memory \(Format.percent(s.memory)) · net ↓\(Format.rate(s.netDown)) ↑\(Format.rate(s.netUp)) · thermal state \(ProcessInfo.processInfo.thermalState.rawValue)")
                 print("snapshot:             CPU \(Format.percent(s.cpu)) · storage \(Format.storage(s.storageUsed))/\(Format.storage(s.storageTotal)) · disk R \(Format.rate(s.diskRead)) W \(Format.rate(s.diskWrite))")
                 if let b = s.battery {
                     print("battery:              \(Format.percent(b.charge)) · health \(Format.percent(b.health))\(b.healthIsEstimate ? " (est.)" : "") \(b.condition) · \(b.cycleCount) cycles · \(b.temperature.map { String(format: "%.1f °C", $0) } ?? "-") · \(b.watts.map { String(format: "%.1f W", $0) } ?? "-")")

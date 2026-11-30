@@ -338,6 +338,95 @@ enum Assets {
         }
     }
 
+    // MARK: - Mac App Store screenshots (2880×1800)
+
+    /// Four 16:10 screenshots for the App Store listing: the runner, the pack, and the popover in
+    /// dark and light. `popovers` holds popover-{dark,light}-{stats,pack,settings}.png, rendered
+    /// by the App Store build (`Pawformance --render-screenshots <dir> --each`).
+    static func appStoreScreenshots(popovers: URL, to dir: URL) {
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let W = 2880, H = 1800
+        func popover(_ mode: String, _ tab: String) -> CGImage? {
+            NSImage(contentsOf: popovers.appendingPathComponent("popover-\(mode)-\(tab).png"))?
+                .cgImage(forProposedRect: nil, context: nil, hints: nil)
+        }
+        func headline(_ bmp: Bitmap, _ title: String, _ sub: String, dark: Bool = true) {
+            let ink: NSColor = dark ? .white : .hex(0x15131D)
+            bmp.text(title, at: CGPoint(x: CGFloat(W) / 2, y: 1560), size: 112, weight: .heavy, color: ink, align: .center, kern: -1.5)
+            bmp.text(sub, at: CGPoint(x: CGFloat(W) / 2, y: 1450), size: 50, weight: .medium,
+                     color: ink.withAlphaComponent(dark ? 0.72 : 0.66), align: .center)
+        }
+        func row(_ bmp: Bitmap, _ images: [CGImage], height: CGFloat, top: CGFloat, gap: CGFloat = 70) {
+            let widths = images.map { CGFloat($0.width) * height / CGFloat($0.height) }
+            var x = (CGFloat(W) - widths.reduce(0, +) - gap * CGFloat(images.count - 1)) / 2
+            for (img, w) in zip(images, widths) {
+                let r = CGRect(x: x, y: top - height, width: w, height: height)
+                bmp.ctx.saveGState()
+                bmp.ctx.setShadow(offset: CGSize(width: 0, height: -24), blur: 70, color: .hex(0x000000, 0.45))
+                bmp.ctx.draw(img, in: r)
+                bmp.ctx.restoreGState()
+                x += w + gap
+            }
+        }
+
+        // 1. The runner in the menu bar.
+        do {
+            let bmp = Bitmap(W, H)
+            backdrop(bmp)
+            let barH: CGFloat = 96
+            bmp.fill(.hex(0xFFFFFF, 0.08), CGRect(x: 0, y: CGFloat(H) - barH, width: CGFloat(W), height: barH))
+            let cat = RunnerSprite(species: .cat)
+            RunnerSprite.draw(cat.run(at: 0.4), in: bmp.ctx, rect: CGRect(x: 2160, y: CGFloat(H) - barH + 14, width: 118, height: 68), color: .hex(0xFFFFFF))
+            bmp.text("37%", at: CGPoint(x: 2290, y: CGFloat(H) - barH + 32), size: 38, weight: .medium, color: .white, mono: true)
+            bmp.text("Mon 9:41", at: CGPoint(x: CGFloat(W) - 60, y: CGFloat(H) - barH + 32), size: 38, weight: .medium, color: .white, align: .right)
+            bmp.text("A pet that runs as fast as your Mac works", at: CGPoint(x: CGFloat(W) / 2, y: 1470), size: 112, weight: .heavy,
+                     color: .white, align: .center, kern: -1.5)
+            bmp.text("More load, faster strides. Flat out with speed lines when it's busy, asleep when it's idle.",
+                     at: CGPoint(x: CGFloat(W) / 2, y: 1360), size: 50, weight: .medium, color: NSColor(white: 1, alpha: 0.72), align: .center)
+            let ground: CGFloat = 250
+            bmp.fill(.hex(0xFFFFFF, 0.14), CGRect(x: 240, y: ground, width: CGFloat(W) - 480, height: 3))
+            let h: CGFloat = 960, w = h * RunnerSprite.canvas.width / RunnerSprite.canvas.height
+            RunnerSprite.draw(cat.turbo(at: 0.4), in: bmp.ctx, rect: CGRect(x: (CGFloat(W) - w) / 2, y: ground - h * 0.02, width: w, height: h),
+                              color: .hex(0xFFFFFF))
+            bmp.savePNG(dir.appendingPathComponent("appstore-1-runner.png"))
+        }
+
+        // 2. The pack.
+        do {
+            let bmp = Bitmap(W, H)
+            backdrop(bmp)
+            headline(bmp, "Twelve pets, each with its own run", "Gallops, hops, a waddle, a T. rex sprint and a swallow on the wing. Every one naps and does tricks.")
+            let cols = 4, cellW: CGFloat = 620, cellH: CGFloat = 400
+            let left = (CGFloat(W) - CGFloat(cols) * cellW) / 2
+            for (i, s) in Species.all.enumerated() {
+                let c = i % cols, r = i / cols
+                let x = left + CGFloat(c) * cellW, y = 1260 - CGFloat(r + 1) * cellH
+                let sprite = RunnerSprite(species: s)
+                let h: CGFloat = 270, w = h * RunnerSprite.canvas.width / RunnerSprite.canvas.height
+                let color: CGColor = s.id == Species.cat.id ? coral : .hex(0xFFFFFF)
+                RunnerSprite.draw(sprite.run(at: Double((i * 5) % 24) / 24), in: bmp.ctx,
+                                  rect: CGRect(x: x + (cellW - w) / 2, y: y + 80, width: w, height: h), color: color)
+                bmp.text(s.name, at: CGPoint(x: x + cellW / 2, y: y + 40), size: 44, weight: .semibold,
+                         color: NSColor(white: 1, alpha: 0.85), align: .center)
+            }
+            bmp.savePNG(dir.appendingPathComponent("appstore-2-pack.png"))
+        }
+
+        // 3 and 4. The popover, dark and light.
+        for (n, mode) in [(3, "dark"), (4, "light")] {
+            let shots = ["stats", "pack", "settings"].compactMap { popover(mode, $0) }
+            guard shots.count == 3 else { print("  missing popover-\(mode)-*.png in \(popovers.path)"); continue }
+            let bmp = Bitmap(W, H)
+            if mode == "dark" { backdrop(bmp) } else { bmp.fill(.hex(0xEFEDF5)) }
+            headline(bmp, mode == "dark" ? "Your Mac at a glance" : "At home in light and dark",
+                     mode == "dark" ? "CPU, GPU, memory, network, storage and battery, with live history. One click away."
+                                    : "Pick what drives the pace, how fast it runs and how much energy it may use.",
+                     dark: mode == "dark")
+            row(bmp, shots, height: 1250, top: 1330)
+            bmp.savePNG(dir.appendingPathComponent("appstore-\(n)-popover-\(mode).png"))
+        }
+    }
+
     // MARK: - Social preview (1280×640, GitHub's recommended size)
 
     static func socialPreview(to url: URL) {

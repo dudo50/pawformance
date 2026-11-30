@@ -306,6 +306,11 @@ public final class BatterySampler {
     /// Fetches Apple's "Maximum Capacity" and "Condition" (the numbers System Settings shows,
     /// which macOS computes internally). Spawns `system_profiler`, so call it rarely and off the main thread.
     public func refreshHealth() {
+        #if APPSTORE
+        // Sandboxed App Store builds don't spawn system_profiler; health comes from the battery's
+        // own capacity figures instead (flagged as an estimate).
+        return
+        #else
         guard hasBattery else { return }
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/sbin/system_profiler")
@@ -317,6 +322,7 @@ public final class BatterySampler {
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
         p.waitUntilExit()
         if let parsed = Self.parseAppleHealth(data) { appleHealth = parsed }
+        #endif
     }
 
     /// Parses `system_profiler -json SPPowerDataType` output.

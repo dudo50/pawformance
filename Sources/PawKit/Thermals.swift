@@ -169,6 +169,24 @@ public final class ThermalSampler {
     }
 }
 
+#if APPSTORE
+// MARK: - App Store builds
+
+// The App Sandbox can't open the SMC, and App Review rejects the private sensor-hub functions,
+// so App Store builds have no temperature or fan sources: only macOS's thermal pressure state.
+// These stand-ins keep ThermalSampler's logic in one place; the real readers aren't compiled in.
+private final class HIDTemperatureSensors {
+    init?() { return nil }
+    func has(_ group: ThermalSampler.Group) -> Bool { false }
+    func read(_ group: ThermalSampler.Group) -> [Double] { [] }
+}
+
+private final class SMC {
+    init?() { return nil }
+    func read(_ key: String) -> Double? { nil }
+    func allKeys() -> [String] { [] }
+}
+#else
 // MARK: - Apple silicon sensor hub
 
 /// The IOHIDEventSystem temperature sensors on Apple silicon. These functions are exported by
@@ -312,3 +330,4 @@ private final class SMC {
         return ThermalSampler.decodeSMC(type: Self.string(info.dataType), bytes: bytes)
     }
 }
+#endif
