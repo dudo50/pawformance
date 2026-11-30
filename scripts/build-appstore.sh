@@ -70,7 +70,9 @@ PLIST
 ENTITLEMENTS="$OUT/Pawformance.entitlements"
 if [ -n "${APP_IDENTITY:-}" ]; then
   [ -f "${PROVISIONING_PROFILE:-}" ] || { echo "PROVISIONING_PROFILE must point to the Mac App Store profile for $BUNDLE_ID"; exit 1; }
-  cp "$PROVISIONING_PROFILE" "$APP/Contents/embedded.provisionprofile"
+  # A profile downloaded with a browser carries com.apple.quarantine, which the App Store rejects
+  # (error 91109), so copy the contents only, without extended attributes.
+  cat "$PROVISIONING_PROFILE" > "$APP/Contents/embedded.provisionprofile"
   cat > "$ENTITLEMENTS" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -83,6 +85,7 @@ if [ -n "${APP_IDENTITY:-}" ]; then
 </plist>
 PLIST
   echo "▸ Signing with $APP_IDENTITY"
+  xattr -cr "$APP" 2>/dev/null || true # clear any other extended attributes before signing
   codesign --force --options runtime --timestamp --entitlements "$ENTITLEMENTS" --sign "$APP_IDENTITY" "$APP"
 else
   cat > "$ENTITLEMENTS" <<PLIST
@@ -104,6 +107,10 @@ echo "  sandboxed: $(codesign -d --entitlements - --xml "$APP" 2>/dev/null | gre
 # The App Store binary must not reference the private sensor APIs at all.
 if strings "$APP/Contents/MacOS/Pawformance" | grep -qE "IOHIDEventSystemClient|AppleSMC|system_profiler"; then
   echo "✗ The App Store binary still references private sensor APIs"; exit 1
+fi
+# ...and no file in the bundle may carry the quarantine attribute.
+if xattr -lr "$APP" 2>/dev/null | grep -q "com.apple.quarantine"; then
+  echo "✗ Files in the app still carry com.apple.quarantine:"; xattr -lr "$APP" | grep quarantine; exit 1
 fi
 
 if [ -n "${APP_IDENTITY:-}" ]; then
