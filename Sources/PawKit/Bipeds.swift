@@ -8,19 +8,19 @@ extension RunnerRenderer {
 
     // MARK: Two legs
 
-    /// Theropod running stride (after trackway and limb studies): long reach, a quick push off
-    /// the toes, the foot snapping up under the body in swing.
-    static let bipedStride = GaitCycle(
-        front: [], hind: [
-            GaitCycle.Key(0.00, [0.72, 0.05, 0.62, 1.45]),   // heel strike, leg reaching
-            GaitCycle.Key(0.18, [0.32, -0.38, 0.22, 1.57]),  // over the foot
-            GaitCycle.Key(0.36, [-0.18, -0.72, -0.5, 1.25]), // driving back
-            GaitCycle.Key(0.48, [-0.34, -0.92, -1.15, -0.2]), // toe-off
-            GaitCycle.Key(0.63, [0.05, -1.45, -0.55, -1.1]), // knee forward, foot snapped up
-            GaitCycle.Key(0.79, [0.7, -1.0, 0.1, 0.2]),      // knee high
-            GaitCycle.Key(0.91, [0.86, -0.28, 0.5, 1.1]),    // reaching
-        ]
-    )
+    /// A T. rex's striding walk (after trackways: long steps, always a foot down). The feet are
+    /// planted and the legs solved from them, like the four-legged runners.
+    static let dinoStep = Locomotion.LegCycle(
+        duty: 0.56, land: 0.36, lift: -0.36, stance: (0.3, 0.12, -0.5), toeOff: 0.7,
+        swing: [
+            .init(0.0, 0.0, 0.0, -0.5, 0.7),
+            .init(0.3, 0.12, 0.13, -1.05, -0.1),  // heel up, toes trailing
+            .init(0.62, 0.8, 0.17, -0.25, 0.7),   // knee forward, foot swinging under the body
+            .init(0.86, 1.06, 0.06, 0.3, 1.3),    // reaching
+            .init(1.0, 1.0, 0.0, 0.3, .pi / 2),
+        ])
+
+    static let dinoRest: [CGFloat] = [0.4, -0.42, 0.2, .pi / 2]
 
     struct BipedPose {
         var near = LegPose(), far = LegPose()
@@ -28,41 +28,78 @@ extension RunnerRenderer {
         var bob: CGFloat = 0
         var neck: CGFloat = 0, head: CGFloat = 0, jaw: CGFloat = 0
         var tailT: CGFloat = 0
+        var tailSway: CGFloat = 0
         var arms: CGFloat = 0
         var asleep = false
         var roar: CGFloat = 0
+        /// Where the ground is, relative to the hip, when the legs were solved against it.
+        var groundY: CGFloat? = nil
         /// Penguin extras.
         var flipper: CGFloat = 0, belly: CGFloat = 0, stepNear: CGFloat = 0, stepFar: CGFloat = 0
+        var liftNear: CGFloat = 0, liftFar: CGFloat = 0
     }
 
     static func bipedRunPose(_ s: Species, t: CGFloat) -> BipedPose {
         var q = BipedPose()
         if s.gait == .waddle {
-            // Short steps, rocking from foot to foot, flippers held out for balance.
-            q.stepNear = sin(tau * t); q.stepFar = sin(tau * t + .pi)
-            q.pitch = 0.1 * sin(tau * t)
-            q.bob = 0.3 * abs(sin(tau * t))
-            q.flipper = 0.85 + 0.3 * sin(tau * t)
-            q.head = -0.06 * sin(tau * t)
+            // Short quick steps: each foot lifts and swings ahead while the body rocks onto the
+            // other; the body bobs once per step and tips forward as it does, flippers out.
+            let a = tau * t
+            q.stepNear = sin(a); q.stepFar = sin(a + .pi)
+            q.liftNear = max(0, cos(a)) * 0.7; q.liftFar = max(0, -cos(a)) * 0.7
+            q.pitch = 0.09 * sin(2 * a + 0.4)
+            q.bob = 0.4 * abs(sin(a))
+            q.flipper = 0.75 + 0.22 * sin(2 * a)
+            q.head = -0.05 * sin(2 * a + 1)
+            q.tailT = t
             return q
         }
-        let g = bipedStride
-        q.near = LegPose(joints: GaitCycle.sample(g.hind, t))
-        q.far = LegPose(joints: GaitCycle.sample(g.hind, t - 0.5))
-        q.pitch = 0.04 * sin(tau * t * 2 + 0.6)
-        q.bob = 0.35 * cos(tau * t * 2)
-        q.neck = 0.04 * sin(tau * t * 2)
-        q.head = -0.06 * sin(tau * t * 2 + 0.5)
+        // Dinosaur: plant the feet, solve the legs, bob twice per stride, and let the tail and
+        // head swing against the steps to keep balance.
+        let bones = s.look.hind.bones
+        let metrics = dinoMetrics(s)
+        let rise = 0.3 * cos(2 * tau * (t - 0.28))
+        q.pitch = 0.025 * sin(2 * tau * t + 0.8)
+        var ground = -metrics.hip * 0.95 - rise
+        let feet = [Locomotion.foot(dinoStep, phase: t), Locomotion.foot(dinoStep, phase: t - 0.5)]
+        let total = bones.reduce(0, +)
+        for (i, foot) in feet.enumerated() {
+            let u = (t - CGFloat(i) * 0.5) - floor(t - CGFloat(i) * 0.5)
+            guard u < dinoStep.duty else { continue }
+            let reachMax = (bones[0] + bones[1]) * 0.985
+            let dx = foot.x * total - sin(foot.a) * bones[2]
+            guard reachMax > abs(dx) else { continue }
+            ground = max(ground, -(reachMax * reachMax - dx * dx).squareRoot() - metrics.clear - cos(foot.a) * bones[2])
+        }
+        func solve(_ foot: (x: CGFloat, y: CGFloat, a: CGFloat, toe: CGFloat)) -> LegPose {
+            let paw = CGPoint(x: foot.x * total, y: ground + metrics.clear + foot.y * total)
+            let joint = paw - Geo.down(foot.a, bones[2])
+            let (upper, lower) = Locomotion.reach(from: .zero, to: joint, bones[0], bones[1], kneeForward: true)
+            return LegPose(joints: [upper, lower, foot.a, foot.toe])
+        }
+        q.near = solve(feet[0]); q.far = solve(feet[1])
+        q.groundY = ground
+        q.neck = 0.04 * sin(2 * tau * t + 2.2)
+        q.head = -0.05 * sin(2 * tau * t + 0.6)
         q.tailT = t
-        q.arms = 0.15 * sin(tau * t * 2)
+        q.tailSway = 1
+        q.arms = 0.15 * sin(2 * tau * t)
         return q
+    }
+
+    /// Standing hip height and how far the sole sits below the end of the leg's last bone.
+    static func dinoMetrics(_ s: Species) -> (hip: CGFloat, clear: CGFloat) {
+        let bones = s.look.hind.bones
+        var pts = [CGPoint.zero]
+        for i in 0..<3 { pts.append(pts[i] + Geo.down(dinoRest[i], bones[i])) }
+        let low = legSkin(Leg(p: pts, toe: dinoRest[3], front: false), s.look.hind).map { $0.boundingBoxOfPath.minY }.min() ?? pts[3].y
+        return (-low, pts[3].y - low)
     }
 
     static func bipedStand(_ s: Species) -> BipedPose {
         var q = BipedPose()
-        let rest: [CGFloat] = [0.34, -0.4, 0.2, .pi / 2]
-        q.near = LegPose(joints: rest.enumerated().map { $0.offset == 0 ? $0.element + 0.12 : $0.element })
-        q.far = LegPose(joints: rest)
+        q.near = LegPose(joints: dinoRest.enumerated().map { $0.offset == 0 ? $0.element + 0.14 : $0.element })
+        q.far = LegPose(joints: dinoRest)
         if s.gait == .waddle { q.flipper = 0.15 }
         return q
     }
@@ -71,142 +108,157 @@ extension RunnerRenderer {
         s.gait == .waddle ? penguin(s, q, t: t) : dino(s, q, t: t)
     }
 
-    /// T. rex: a horizontal body balanced over the hips by a long tail, a massive head with a
-    /// hinged jaw, tiny arms, and powerful three-segment legs on bird-like feet.
+    /// T. rex, drawn from skeletal reconstructions: a deep body balanced over the hips by a long
+    /// tail, a short thick S-shaped neck, a massive head with a hinged jaw, tiny two-fingered arms,
+    /// and powerful legs on long, bird-like feet. Hip, tail, back and neck are one outline.
     private static func dino(_ s: Species, _ q: BipedPose, t: CGFloat) -> SpriteFrame {
         var f = SpriteFrame()
-        let hip = CGPoint(x: 0, y: q.bob)
-        func L(_ x: CGFloat, _ y: CGFloat) -> CGPoint { hip + CGPoint(x: x, y: y).rotated(q.pitch) }
+        func L(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y).rotated(q.pitch) }
+        // The tail sways in a travelling wave, more towards the tip; asleep, it rests on the ground.
+        func tail(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            let u = max(0, (-x - 2) / 10)
+            let sway = q.asleep ? -0.9 * u * u : q.tailSway * 0.45 * u * sin(tau * q.tailT - u * 2.4)
+            return L(x, y + sway)
+        }
+        let body = [
+            tail(-12.4, 0.75), tail(-10.0, 0.42), tail(-7.0, -0.02), tail(-4.0, -0.55), L(-1.9, -1.05), L(-0.4, -1.75),
+            L(1.4, -2.3), L(3.0, -2.55), L(4.4, -2.15), L(5.35, -1.15),
+        ]
+        let back = [L(5.0, 2.15), L(3.0, 2.6), L(0.5, 2.95), tail(-2.0, 2.65), tail(-4.5, 2.05), tail(-7.5, 1.45), tail(-10.0, 1.05)]
 
+        // Head on a short, thick neck.
+        let neckBase = (body[body.count - 1] + back[0]) * 0.5
+        let atlas = neckBase + Geo.polar(q.pitch + 0.42 + q.neck, 2.5)
+        let ha = q.pitch + q.head - 0.1
+        func H(_ x: CGFloat, _ y: CGFloat) -> CGPoint { atlas + CGPoint(x: x, y: y).rotated(ha) }
+        let hinge = H(0.2, -0.5)
+        func J(_ x: CGFloat, _ y: CGFloat) -> CGPoint { hinge + (H(x, y) - hinge).rotated(-q.jaw) }
+
+        let bones = s.look.hind.bones
         func leg(_ l: LegPose) -> Leg {
-            let a = jointAngles(l, front: false), len = [s.hindUpper, s.hindLower, s.hindFoot]
-            var pts = [L(0.1, -0.3)]
-            for i in 0..<3 { pts.append(pts[i] + Geo.down(a[i], len[i])) }
+            let a = jointAngles(l, front: false)
+            var pts = [CGPoint.zero]
+            for i in 0..<3 { pts.append(pts[i] + Geo.down(a[i], bones[i])) }
             return Leg(p: pts, toe: a[3], front: false)
         }
-        let far = leg(q.far), near = leg(q.near)
-        let farShapes = legShapes(far, s), nearShapes = legShapes(near, s)
-        f.faint += farShapes
-
-        // Tail: thick at the base, tapering to a point, swaying as it counterbalances.
-        let tailPts = Geo.walk(from: L(-1.4, 0.55), length: 11.5, steps: 16) { u in
-            .pi + q.pitch - 0.1 + 0.16 * u + (q.asleep ? 0.12 : 0.1 * sin(tau * q.tailT - u * 3))
+        let anchors = (front: body[6], back: body[4])
+        f.faint += legSkin(leg(q.far), s.look.hind, anchors: anchors)
+        // Far arm, tucked behind.
+        let shoulder = L(4.3, -1.3)
+        func arm(_ off: CGPoint, _ swing: CGFloat) -> [CGPath] {
+            let sh = shoulder + off
+            let elbow = sh + Geo.down(0.55 + swing, 1.05)
+            let wrist = elbow + Geo.down(1.35 + swing, 0.85)
+            return [Geo.capsule(sh, 0.42, elbow, 0.28), Geo.capsule(elbow, 0.28, wrist, 0.2),
+                    Geo.stroke([wrist, wrist + Geo.down(2.2 + swing, 0.38)], width: 0.16)]
         }
-        f.solid += Geo.tube(tailPts, (0...16).map { k in
-            let u = CGFloat(k) / 16
-            return 1.6 * pow(1 - u, 0.85) + 0.12
-        })
-        // Torso: deep over the hips and chest.
-        f.solid.append(Geo.smoothClosed([
-            L(-1.9, 1.35), L(-0.4, 2.05), L(1.6, 2.0), L(3.5, 1.7), L(4.6, 1.15), L(5.0, -0.3), L(4.2, -1.55),
-            L(2.6, -1.85), L(1.0, -1.7), L(-0.4, -1.35), L(-1.7, -0.7),
-        ]))
-        // Arms: famously small.
-        let shoulder = L(4.2, -0.55)
-        let elbow = shoulder + Geo.down(0.55 + q.arms, 1.05)
-        let wrist = elbow + Geo.down(1.35 + q.arms, 0.85)
-        f.solid.append(Geo.capsule(shoulder, 0.42, elbow, 0.28))
-        f.solid.append(Geo.capsule(elbow, 0.28, wrist, 0.2))
-        f.solid.append(Geo.stroke([wrist, wrist + Geo.down(2.2, 0.35)], width: 0.16))
-        f.faint.append(Geo.capsule(shoulder + CGPoint(x: 0.35, y: 0.1), 0.36, elbow + CGPoint(x: 0.45, y: 0.15), 0.24))
+        f.faint += arm(CGPoint(x: 0.35, y: 0.12), -q.arms)
 
-        // Neck and head.
-        let neckBase = L(4.2, 0.6)
-        let neckDir = q.pitch + 0.42 + q.neck
-        let headC = neckBase + Geo.polar(neckDir, 2.1)
-        f.solid.append(Geo.capsule(neckBase, 1.55, headC, 1.2))
-        let R = s.headRadius
-        let ha = q.pitch + q.head - 0.12
-        func H(_ x: CGFloat, _ y: CGFloat) -> CGPoint { headC + CGPoint(x: x * R, y: y * R).rotated(ha) }
-        let skull = [(-0.75, 0.62), (0.15, 0.92), (0.62, 0.98), (1.15, 0.78), (1.9, 0.62), (2.55, 0.46), (2.88, 0.22),
-                     (2.92, -0.08), (2.3, -0.2), (1.3, -0.24), (0.3, -0.2), (-0.55, -0.3), (-0.9, 0.12)]
+        // Body: tail tip, along the underside, up the throat to the jaw, the head, back down the
+        // nape to the shoulders and along the back to the tail.
+        var outline = body
+        outline += bow(from: body[body.count - 1], to: J(-0.2, -1.35), by: -0.2)
+        outline += [J(-0.2, -1.35), H(-0.5, 0.85)]
+        outline += bow(from: H(-0.5, 0.85), to: back[0], by: 0.25)
+        outline += back
+        f.solid.append(Geo.smoothClosed(outline, tension: 0.95))
+
+        // Skull with the upper jaw, then the lower jaw on its hinge.
+        let skull: [(CGFloat, CGFloat)] = [(-0.6, -0.2), (-0.55, 0.75), (0.4, 1.28), (1.45, 1.18), (2.4, 0.88), (3.4, 0.62),
+                                           (4.1, 0.42), (4.5, 0.12), (4.45, -0.35), (3.4, -0.55), (2.0, -0.6), (0.6, -0.55)]
         f.solid.append(Geo.smoothClosed(skull.map { H($0.0, $0.1) }, tension: 0.9))
-        // Lower jaw, hinged below the eye.
-        let hinge = H(-0.35, -0.15)
-        let jaw = [(-0.55, -0.1), (0.4, -0.22), (1.5, -0.26), (2.55, -0.22), (2.72, -0.38), (2.35, -0.66),
-                   (1.25, -0.74), (0.25, -0.86), (-0.45, -0.62)]
-        f.solid.append(Geo.smoothClosed(jaw.map { hinge + (H($0.0, $0.1) - hinge).rotated(-q.jaw) }, tension: 0.9))
+        let jaw: [(CGFloat, CGFloat)] = [(-0.35, -0.4), (0.6, -0.62), (2.2, -0.66), (3.5, -0.62), (4.2, -0.6), (4.15, -0.86),
+                                         (3.4, -1.06), (2.0, -1.26), (0.8, -1.5), (-0.15, -1.3)]
+        f.solid.append(Geo.smoothClosed(jaw.map { J($0.0, $0.1) }, tension: 0.9))
         if q.jaw > 0.12 {
             // Teeth along the open jaws.
-            for k in 0..<5 {
-                let x = 0.7 + CGFloat(k) * 0.42
-                let top = H(x, -0.2)
-                f.solid.append(Geo.leaf(top + Geo.polar(ha, 0.14), top + Geo.polar(ha - .pi / 2, 0.38), top - Geo.polar(ha, 0.14), bulge: 0, tip: 0.1))
+            for k in 0..<6 {
+                let x = 0.9 + CGFloat(k) * 0.55
+                let top = H(x, -0.58)
+                f.solid.append(Geo.leaf(top + Geo.polar(ha, 0.15), top + Geo.polar(ha - .pi / 2, 0.42), top - Geo.polar(ha, 0.15), bulge: 0, tip: 0.1))
             }
         }
-        let eye = H(0.62, 0.5)
+        let eye = H(1.15, 0.62)
         if q.asleep {
-            f.holes.append(Geo.stroke([eye + CGPoint(x: -0.35, y: 0.05), eye + CGPoint(x: 0, y: -0.08), eye + CGPoint(x: 0.35, y: 0.05)], width: 0.2))
+            f.holes.append(Geo.stroke([eye + Geo.polar(ha, -0.35), eye + Geo.polar(ha - .pi / 2, 0.08), eye + Geo.polar(ha, 0.35)], width: 0.2))
         } else {
-            f.holes.append(Geo.ellipse(eye, rx: 0.3, ry: 0.22, angle: ha + 0.2))
-            f.holes.append(Geo.stroke([H(1.15, 0.72), H(0.55, 0.78)], width: 0.12)) // brow ridge
+            f.holes.append(Geo.ellipse(eye, rx: 0.3, ry: 0.21, angle: ha + 0.2))
+            f.holes.append(Geo.stroke([H(1.75, 0.92), H(1.0, 1.0)], width: 0.13)) // brow ridge
         }
-        if q.jaw <= 0.12 { f.holes.append(Geo.stroke([H(0.2, -0.22), H(1.4, -0.27), H(2.35, -0.22)], width: 0.11)) }
+        if q.jaw <= 0.12 { f.holes.append(Geo.stroke([H(0.4, -0.6), H(2.0, -0.64), H(3.8, -0.6)], width: 0.11)) }
         if q.roar > 0 {
             // Sound waves out of the open jaws.
-            let mouth = H(3.0, -0.3)
+            let mouth = H(4.6, -0.6)
             for i in 0..<3 {
                 let phase = (t * 3 + CGFloat(i) / 3).truncatingRemainder(dividingBy: 1)
-                let r = R * (0.5 + 1.4 * phase)
-                f.accents.append(Geo.stroke((0...6).map { j in mouth + Geo.polar(ha - 0.15 - 0.5 + CGFloat(j) / 6, r) },
+                let r = 0.8 + 2.2 * phase
+                f.accents.append(Geo.stroke((0...6).map { j in mouth + Geo.polar(ha - 0.65 + CGFloat(j) / 6, r) },
                                             width: 0.4 * q.roar * (1 - 0.5 * phase)))
             }
         }
-        f.solid += nearShapes
-        f.anchor = H(-0.2, 1.0)
-        let lowest = (farShapes + nearShapes).map { $0.boundingBoxOfPath.minY }.min() ?? 0
-        return f.transformed(CGAffineTransform(translationX: 0, y: -lowest))
+        f.solid += arm(.zero, q.arms)
+        f.solid += legSkin(leg(q.near), s.look.hind, anchors: anchors)
+        f.anchor = H(0.3, 1.3)
+        let lowest = f.bounds.minY
+        var out = f.transformed(CGAffineTransform(translationX: 0, y: q.groundY.map { -$0 + q.bob } ?? -lowest + q.bob))
+        if out.bounds.minY < 0 { out = out.transformed(CGAffineTransform(translationX: 0, y: -out.bounds.minY)) }
+        return out
     }
 
-    /// Penguin: an upright egg of a body with a white front, head flowing into it, a short beak,
-    /// flippers held out for balance and flat webbed feet.
+    /// An emperor penguin, upright: a tall torpedo of a body widest at the belly, a small head
+    /// with a long, slightly down-curved bill, a white front, flippers held out, a short stiff
+    /// tail and flat feet.
     private static func penguin(_ s: Species, _ q: BipedPose, t: CGFloat) -> SpriteFrame {
         var f = SpriteFrame()
         // Lean: 0 = upright, belly = lying on the belly (tobogganing).
-        let lean = 0.1 + q.pitch + q.belly * (.pi / 2 - 0.1)
-        let base = CGPoint(x: 0, y: q.bob)
+        let lean = 0.08 + q.pitch + q.belly * (.pi / 2 - 0.08)
+        let base = CGPoint(x: 0, y: q.bob * (1 - q.belly))
         func B(_ x: CGFloat, _ y: CGFloat) -> CGPoint { base + CGPoint(x: x, y: y).rotated(-lean) }
         let breath: CGFloat = q.asleep ? 1 + 0.025 * sin(tau * t) : 1
         func Bb(_ x: CGFloat, _ y: CGFloat) -> CGPoint { B(x * breath, y) }
 
-        // Feet first (far one faint).
-        func foot(_ step: CGFloat, far: Bool) -> CGPath {
-            let lift = max(0, step) * 0.5 * (1 - q.belly)
-            let heel = B(0.9 + step * 0.55 - q.belly * 1.4, 0.32 + lift) + (far ? CGPoint(x: 0.45, y: 0.12) : .zero)
-            let toeDir = Geo.polar(-lean * (1 - q.belly) + q.belly * 0.15 + (far ? 0.05 : 0) - lift * 0.25)
-            return Geo.leaf(heel + Geo.polar(-lean + .pi / 2, 0.48), heel + toeDir * 2.5, heel - Geo.polar(-lean + .pi / 2, 0.36), bulge: 0.24, tip: 0.22)
+        func foot(_ step: CGFloat, _ lift: CGFloat, far: Bool) -> CGPath {
+            let up = lift * (1 - q.belly)
+            let heel = B(0.55 + step * 0.6 - q.belly * 1.4, 0.3 + up) + (far ? CGPoint(x: 0.4, y: 0.1) : .zero)
+            let toeDir = Geo.polar(-lean * (1 - q.belly) + q.belly * 0.15 - up * 0.35 + (far ? 0.05 : 0))
+            return Geo.leaf(heel + Geo.polar(-lean + .pi / 2, 0.45), heel + toeDir * 2.2, heel - Geo.polar(-lean + .pi / 2, 0.32), bulge: 0.22, tip: 0.25)
         }
-        f.faint.append(foot(q.stepFar, far: true))
-        // Far flipper, held out behind.
-        let shoulder = B(-1.15, 6.9)
-        func flipper(_ angle: CGFloat, length: CGFloat) -> CGPath {
+        f.faint.append(foot(q.stepFar, q.liftFar, far: true))
+        let shoulder = B(-1.0, 7.05)
+        func flipper(_ angle: CGFloat, length: CGFloat) -> [CGPath] {
             // `angle` swings it out from hanging along the side (0) to straight out behind (π/2).
+            // A stiff paddle: broad at the shoulder, tapering to a rounded tip.
             let dir = Geo.polar(-lean - .pi / 2 - angle)
-            let side = CGPoint(x: -dir.y, y: dir.x)
-            return Geo.leaf(shoulder + side * 0.6, shoulder + dir * length, shoulder - side * 0.5, bulge: 0.24, tip: 0.3)
+            return [Geo.capsule(shoulder, 0.62, shoulder + dir * (length * 0.55), 0.48),
+                    Geo.capsule(shoulder + dir * (length * 0.55), 0.48, shoulder + dir * (length - 0.25), 0.25)]
         }
-        f.faint.append(flipper(q.flipper * 0.8 + 0.25, length: 3.9))
 
-        let body = [Bb(0.0, 0.2), Bb(1.6, 0.55), Bb(2.5, 2.1), Bb(2.65, 4.2), Bb(2.15, 6.2), Bb(1.45, 7.5), Bb(1.75, 8.45),
-                    Bb(1.55, 9.35), Bb(0.75, 9.95), Bb(-0.55, 9.8), Bb(-1.35, 8.9), Bb(-1.65, 7.4), Bb(-2.1, 5.0),
-                    Bb(-2.25, 3.0), Bb(-2.0, 1.4), Bb(-2.75, 0.45), Bb(-1.4, 0.25)]
+        let body = [Bb(-2.9, 0.35), Bb(-1.5, 0.3), Bb(0.3, 0.25), Bb(1.55, 0.65), Bb(2.4, 2.0), Bb(2.7, 4.1), Bb(2.4, 6.3),
+                    Bb(1.75, 7.55), Bb(1.45, 8.25), Bb(1.55, 8.95), Bb(1.1, 9.7), Bb(0.2, 10.0), Bb(-0.7, 9.72),
+                    Bb(-1.1, 8.85), Bb(-1.35, 7.65), Bb(-1.9, 6.0), Bb(-2.25, 4.0), Bb(-2.2, 2.2), Bb(-2.45, 1.0)]
         f.solid.append(Geo.smoothClosed(body, tension: 0.95))
-        // Beak.
-        let beakDir = -lean + q.head - 0.12
-        let beakBase = B(1.6, 9.12)
-        f.solid.append(Geo.leaf(beakBase + Geo.polar(beakDir + .pi / 2, 0.36), beakBase + Geo.polar(beakDir, 1.45),
-                                beakBase - Geo.polar(beakDir + .pi / 2, 0.3), bulge: 0.15, tip: 0.12))
-        f.solid.append(foot(q.stepNear, far: false))
-        f.solid.append(flipper(q.flipper, length: 4.2))
+        // Bill: long, slender, curving down a little at the tip.
+        let beakDir = -lean + q.head - 0.18
+        let beakBase = B(1.35, 9.15)
+        let side = Geo.polar(beakDir + .pi / 2, 1)
+        let tip = beakBase + Geo.polar(beakDir, 1.75) + side * -0.12
+        let beak = CGMutablePath()
+        beak.move(to: beakBase + side * 0.34)
+        beak.addQuadCurve(to: tip, control: beakBase + Geo.polar(beakDir, 1.1) + side * 0.12)
+        beak.addQuadCurve(to: beakBase - side * 0.3, control: beakBase + Geo.polar(beakDir, 0.9) - side * 0.18)
+        beak.closeSubpath()
+        f.solid.append(beak)
+        f.solid.append(foot(q.stepNear, q.liftNear, far: false))
+        f.solid += flipper(q.flipper, length: 4.0)
 
         // The white front: a cut-out inside the outline.
-        f.holes.append(Geo.smoothClosed([Bb(0.55, 1.05), Bb(1.75, 1.75), Bb(2.15, 3.6), Bb(1.85, 5.8), Bb(1.12, 7.4),
-                                         Bb(1.25, 8.2), Bb(0.62, 7.9), Bb(0.32, 6.4), Bb(0.18, 4.0), Bb(0.2, 2.0)], tension: 0.9))
-        let eye = B(0.95, 9.2)
+        f.holes.append(Geo.smoothClosed([Bb(0.45, 1.05), Bb(1.55, 1.65), Bb(2.15, 3.7), Bb(1.95, 5.9), Bb(1.3, 7.35),
+                                         Bb(1.12, 8.05), Bb(0.6, 7.8), Bb(0.3, 6.4), Bb(0.18, 4.0), Bb(0.2, 2.0)], tension: 0.9))
+        let eye = B(0.75, 9.3)
         if q.asleep {
-            f.holes.append(Geo.stroke([eye + CGPoint(x: -0.3, y: 0.04), eye + CGPoint(x: 0, y: -0.08), eye + CGPoint(x: 0.3, y: 0.04)], width: 0.18))
+            f.holes.append(Geo.stroke([eye + CGPoint(x: -0.28, y: 0.04), eye + CGPoint(x: 0, y: -0.08), eye + CGPoint(x: 0.28, y: 0.04)], width: 0.18))
         } else {
-            f.holes.append(Geo.circle(eye, 0.27))
+            f.holes.append(Geo.circle(eye, 0.25))
         }
         f.anchor = B(0.0, 10.0)
         return f.transformed(CGAffineTransform(translationX: 0, y: -f.bounds.minY))
@@ -262,15 +314,13 @@ extension RunnerRenderer {
             let rise = reach * sin(elevation)
             let back = reach * (0.42 + 0.3 * (1 - abs(sin(elevation))))
             let tip = shoulder + CGPoint(x: -back + offset, y: rise).rotated(q.pitch)
-            let lead = shoulder + CGPoint(x: 0.75 + offset, y: 0.1).rotated(q.pitch)
-            let trail = shoulder + CGPoint(x: -1.55 + offset, y: -0.1).rotated(q.pitch)
-            let bend = abs(sin(elevation)) * 0.22 + 0.06
-            return Geo.leaf(trail, tip, lead, bulge: bend, tip: 0.04)
+            let lead = shoulder + CGPoint(x: 0.6 + offset, y: 0.1).rotated(q.pitch)
+            let trail = shoulder + CGPoint(x: -1.05 + offset, y: -0.08).rotated(q.pitch)
+            let bend = abs(sin(elevation)) * 0.16 + 0.05
+            return Geo.leaf(trail, tip, lead, bulge: bend, tip: 0.03)
         }
         if q.folded {
             f.solid.append(Geo.leaf(B(1.3, 0.55), B(-4.4, -0.35), B(-0.2, -0.25), bulge: 0.12, tip: 0.05))
-        } else {
-            f.faint.append(wing(q.wing + 0.12, span: q.span * 0.96, offset: 0.55))
         }
         let body = [B(3.0, 0.15), B(2.55, 0.95), B(1.6, 1.05), B(0.0, 0.78), B(-1.8, 0.35), B(-2.6, 0.08), B(-2.5, -0.32),
                     B(-1.0, -0.88), B(1.0, -0.98), B(2.3, -0.58), B(2.95, -0.18)]
@@ -316,10 +366,10 @@ extension RunnerRenderer {
         default:
             // Lying down: legs folded under, chin on the ground, tail resting.
             var q = BipedPose()
-            let folded: [CGFloat] = [1.35, -1.95, 1.45, .pi / 2]
+            let folded: [CGFloat] = [1.35, -1.95, 1.5, .pi / 2]
             q.near = LegPose(joints: folded); q.far = LegPose(joints: folded.map { $0 * 0.97 })
-            q.pitch = -0.05 + 0.012 * sin(tau * t)
-            q.neck = -0.75; q.head = -0.12; q.asleep = true; q.tailT = t
+            q.pitch = -0.04 + 0.012 * sin(tau * t)
+            q.neck = -0.85; q.head = 0.05; q.asleep = true; q.tailT = t
             let f = biped(s, q, t: t)
             return f.transformed(CGAffineTransform(translationX: 0, y: -f.bounds.minY))
         }

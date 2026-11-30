@@ -53,7 +53,7 @@ enum DevTools {
         monitor.injectDemoData()
         let runner = RunnerState()
         let sprite = RunnerSprite(species: settings.species)
-        runner.image = RunnerSprite.image(sprite.run[3], height: 54, color: .paw, template: false)
+        runner.image = RunnerSprite.image(sprite.run(at: 0.25), height: 54, color: .paw, template: false)
         runner.strideRate = 2.1
 
         for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {

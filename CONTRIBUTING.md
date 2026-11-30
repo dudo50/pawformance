@@ -27,51 +27,58 @@ Project layout:
 | `Sources/AssetRenderer/` | Renders the app icon, GIFs and social preview from the same code |
 | `Tests/PawKitTests/` | Tests (Swift Testing) |
 
-## Add an animal in 5 minutes
+## Add an animal
 
-1. **Add an entry** to `Sources/PawKit/Species.swift`. Start by copying the animal closest to yours:
+Every animal is drawn the way an illustrator would: a side-view outline of the torso and of the head, traced from reference photos, plus real bone lengths. The rig attaches the neck, legs, ears and tail, plants the feet on the ground and animates everything.
+
+1. **Add an entry** to `Sources/PawKit/Species.swift`. Start by copying the animal closest to yours (the fox is a good template) and give it its own `Look`:
 
    ```swift
    static let otter = Species(id: "otter", name: "Otter", emoji: "🦦", blurb: "Built for splashing.") {
-       $0.bodyLength = 10; $0.hipRadius = 2.2; $0.chestRadius = 2.3
-       $0.frontUpper = 2.2; $0.frontLower = 1.6; $0.frontFoot = 0.6; $0.hindUpper = 2.2; $0.hindLower = 1.6; $0.hindFoot = 1.1
-       $0.headRadius = 1.9; $0.snoutLength = 0.8; $0.snoutRadius = 0.8
-       $0.ears = .round(radius: 0.5)
-       $0.tail = .wag(length: 6, width: 0.9, angle: .pi + 0.1)
+       $0.look = Look(
+           length: 6.8,                                   // hip joint to shoulder joint
+           front: .front([1.3, 1.2, 0.5], upper: 0.6, elbow: 0.55, wrist: 0.4, pastern: 0.36,
+                         foot: .paw(length: 0.55, height: 0.32)),
+           hind: .hind([1.6, 1.4, 0.9], thigh: 1.2, stifle: 0.7, hock: 0.42, cannon: 0.36,
+                       foot: .paw(length: 0.7, height: 0.34)),
+           torso: Look.pts([...]),                         // counter-clockwise from the root of the tail
+           throatAt: 12, withersAt: 13,
+           neckLength: 1.8, neckAngle: 0.45, crest: 0.2, throat: 0.15,
+           head: Look.pts([...]),                          // throatlatch → jaw → nose → skull → poll
+           eye: CGPoint(x: 1.1, y: 0.35), ear: .init(...),
+           tail: .init(length: 5, widths: [0.7, 0.6, 0.45, 0.3], droop: 0.2, curl: 0.1))
    }
    ```
 
 2. **Add it to `Species.all`** (this sets its place in the picker).
 
-3. **Look at it** frame by frame:
+3. **Look at it** big, standing, napping and through the stride:
 
    ```bash
-   swift run pawformance-assets contact /tmp && open /tmp/contact.png
+   swift run -c release pawformance-assets strip /tmp otter && open /tmp/otter.png
    ```
 
-   Tweak the numbers until it looks right. Useful knobs:
+   Tweak the outline until it looks right. Useful knobs:
+   - `torso`: the body outline, with the hip joint at (0, 0) and the shoulder joint at (`length`, 0). Keep the thigh out of it: the hind leg draws the haunch, hanging from the point of the buttock and the flank, and the front leg hangs from the brisket.
+   - `head`: the visible head outline; the neck's crest and throat lines join its first and last points.
+   - `front` / `hind`: the three leg bones (upper arm, forearm, pastern / thigh, shin, metatarsus) and their widths at each joint. The hind leg is scaled so the animal stands level.
    - `gait`: `.gallop`, `.hop` or `.trot` for four legs (`.waddle`, `.stride` and `.flight` are the penguin, dinosaur and bird rigs)
-   - `frontUpper`, `frontLower`, `frontFoot` / `hindUpper`, `hindLower`, `hindFoot`: the three leg bones (upper arm, forearm, pastern / thigh, shin, metatarsus). The hind leg is scaled so the animal stands level.
-   - `spineFlex`, `pitchAmp`, `suspension`: how bouncy the stride is
-   - `ears`: `.pointed`, `.floppy`, `.long`, `.round` or `.none`
-   - `tail`: `.whip`, `.wag`, `.bushy`, `.pom`, `.flowing`, `.saber` or `.none`
-   - `bellyTuck`, `backLine`, `archAmount`: body shape (greyhound tuck, round back, arching stride)
-   - `cheeks`, `jaw`: head shape (cats and hamsters have cheeks, dogs and horses have jaws)
-   - `hindPaw`: big feet (bunnies)
+   - `spineFlex`, `pitchAmp`, `suspension`, `arch`: how much the body stretches, rocks, rises and arches each stride
+   - `ear`: base and tip points on the head, and where the far ear sits; `tail`: length, widths, carriage and curl; `mane` for horses
    - `tricks`: two or three quirky moves, e.g. `[.pounce, .leap, .spin]` (the first is the signature move)
    - `napStyle`: `.loaf`, `.tailWrap`, `.curl`, `.sploot`, `.chinDown`, `.standing` or `.ball`
    - `turboAt`, `paceBoost`, `pantsWhenFast`, `wheelRadius`: running quirks
    - `quirk`: one line describing all of the above, for reviewers (the app keeps quirks a surprise)
 
-   Check the stride with `swift run pawformance-assets gait /tmp otter && open /tmp/gait.png` (standing pose plus six moments of the run), and every move of every animal with `swift run pawformance-assets tricks /tmp && open /tmp/tricks.png`.
+   Then check it at menu bar size with `swift run -c release pawformance-assets small /tmp && open /tmp/small.png`, and every move of every animal with `swift run -c release pawformance-assets tricks /tmp && open /tmp/tricks.png`.
 
-4. **Run the tests.** `./scripts/test.sh` checks that every frame of every animal stays inside the menu bar canvas and touches the ground.
+4. **Run the tests.** `./scripts/test.sh` checks that every frame of every animal stays inside the menu bar canvas, touches the ground, and that elbows and hocks bend the right way.
 
-5. **Regenerate the docs assets** with `./scripts/render-assets.sh`, then open a pull request with a screenshot of your contact sheet. 🎉
+5. **Regenerate the docs assets** with `./scripts/render-assets.sh`, then open a pull request with your strip sheet. 🎉
 
-Need a new gait (a kangaroo hop, a snake slither) or a new ear or tail style? That's a slightly bigger change in `Locomotion.swift` (where the feet go during a stride) and `RunnerRenderer.swift`. Open an issue first so we can sketch it together.
+Need a new gait (a kangaroo hop, a snake slither) or a new body plan? That's a slightly bigger change in `Locomotion.swift` (where the feet go during a stride) and `Quadruped.swift` (how a pose becomes a silhouette). Open an issue first so we can sketch it together.
 
-Keep the drawing simple: every animal is one solid silhouette, and at 18 points tall fine detail (fur tufts, spots, face lines) only reads as noise.
+Keep the drawing simple: every animal is one solid silhouette, and at 18 points tall fine detail (fur tufts, spots, face lines) only reads as noise. Get the proportions right instead: body length against height, chest depth, leg length and head size are what make an animal read as itself.
 
 ## Guidelines
 

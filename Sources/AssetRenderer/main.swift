@@ -4,6 +4,8 @@ import PawKit
 
 // Usage: swift run pawformance-assets <command> [output dir]
 //   contact  – frame-by-frame sheet of every animal (for tuning)
+//   strip    – one big sheet per animal: standing, napping and ten moments of the stride
+//   icon     – the app icon at 1024 px and at Dock/Finder/menu sizes, side by side
 //   all      – icon, README GIFs, social preview and favicon into docs/assets + Resources
 
 let args = CommandLine.arguments.dropFirst()
@@ -15,6 +17,8 @@ case "contact":
     Assets.contactSheet(to: root.appendingPathComponent("contact.png"))
 case "zoom":
     Assets.contactSheet(to: root.appendingPathComponent("zoom.png"), zoom: true)
+case "strip":
+    Assets.stripSheet(to: root, only: CommandLine.arguments.count > 3 ? Array(CommandLine.arguments.dropFirst(3)) : nil)
 case "gait":
     Assets.gaitSheet(to: root.appendingPathComponent("gait.png"), only: CommandLine.arguments.count > 3 ? Array(CommandLine.arguments.dropFirst(3)) : nil)
 case "hero":
@@ -29,6 +33,8 @@ case "quirks":
     Assets.quirkSheet(to: root.appendingPathComponent("quirks.png"))
 case "small":
     Assets.smallSheet(to: root.appendingPathComponent("small.png"))
+case "icon":
+    Assets.iconPreview(to: root.appendingPathComponent("icon-preview.png"))
 case "all":
     Assets.renderAll(repo: root)
 default:

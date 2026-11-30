@@ -9,9 +9,10 @@ import AppKit
 public final class RunnerSprite {
     /// Canvas in points. 18pt tall fits every menu bar, notch or not.
     public static let canvas = CGSize(width: 31, height: 18)
-    public static let runFrameCount = 12
-    public static let napFrameCount = 12
-    public static let trickFrameCount = 20
+    /// Frames per stride, per breath and per trick: enough for smooth motion even at a slow trot.
+    public static let runFrameCount = 24
+    public static let napFrameCount = 24
+    public static let trickFrameCount = 32
 
     public let species: Species
     public let run: [SpriteFrame]
@@ -23,9 +24,22 @@ public final class RunnerSprite {
     /// The signature trick's frames.
     public var trick: [SpriteFrame] { tricks[species.trick] ?? [] }
 
+    /// The frame nearest to `phase` (0…1) of the stride, breath or trick, whatever the frame count.
+    public func run(at phase: Double) -> SpriteFrame { Self.pick(run, phase) }
+    public func turbo(at phase: Double) -> SpriteFrame { Self.pick(turbo, phase) }
+    public func nap(at phase: Double) -> SpriteFrame { Self.pick(nap, phase) }
+    public func trick(at phase: Double) -> SpriteFrame? { trick.isEmpty ? nil : Self.pick(trick, phase) }
+    private static func pick(_ frames: [SpriteFrame], _ phase: Double) -> SpriteFrame {
+        frames[Int(((phase - floor(phase)) * Double(frames.count)).rounded(.down)) % frames.count]
+    }
+
+    /// Stride length of the everyday run (0.5 = easy lope, 1 = flat out); turbo runs flat out.
+    public static let runStride: CGFloat = 0.8
+
     public init(species: Species) {
         self.species = species
         let n = Self.runFrameCount
+        let rigged = Rig.supports(species)
         let rawRun = (0..<n).map { RunnerRenderer.run(species, t: CGFloat($0) / CGFloat(n)) }
         let rawNap = (0..<Self.napFrameCount).map { RunnerRenderer.nap(species, t: CGFloat($0) / CGFloat(Self.napFrameCount)) }
 
@@ -40,16 +54,20 @@ public final class RunnerSprite {
             .scaledBy(x: scale, y: scale)
             .translatedBy(x: -box.minX, y: -box.minY)
 
-        run = rawRun.map { $0.transformed(fit) }
+        // The stride comes from the rig (Runner set 2.0); naps and tricks still use the
+        // pose renderer, fitted to its own stride so they keep their size.
+        run = rigged ? Rig.frames(species, count: n, amp: Self.runStride) : rawRun.map { $0.transformed(fit) }
 
         // Naps can be longer than strides (head on paws); nudge them back inside if needed.
         let napBox = rawNap.reduce(CGRect.null) { $0.union($1.bounds.applying(fit)) }
         let overflow = max(0, napBox.maxX - (Self.canvas.width - right))
         let napFit = fit.concatenating(CGAffineTransform(translationX: -overflow, y: 0))
 
-        // Sleepy z's drift up from the head, kept inside the canvas.
+        // Sleepy z's drift up from the head, kept inside the canvas. Rigged sleepers lie down on
+        // the rig, at the same scale as their run.
+        let rigNaps = rigged && Rig.supportsNap(species) ? Rig.naps(species, count: Self.napFrameCount) : []
         nap = rawNap.enumerated().map { i, raw in
-            var f = raw.transformed(napFit)
+            var f = rigNaps.isEmpty ? raw.transformed(napFit) : rigNaps[i]
             let t = CGFloat(i) / CGFloat(Self.napFrameCount)
             let ceiling = Self.canvas.height - 0.4
             for k in 0..<3 {
@@ -91,8 +109,15 @@ public final class RunnerSprite {
         // Nothing may sink below the ground line either.
         let sunk = ground - rawTrick.reduce(CGRect.null) { $0.union($1.bounds.applying(trickFit)) }.minY
         if sunk > 0 { trickFit = trickFit.concatenating(CGAffineTransform(translationX: 0, y: sunk)) }
-        tricks = rawTricks.mapValues { $0.map { $0.transformed(trickFit) } }
+        // Rigged animals do their tricks on the rig (falling back to the pose renderer per trick).
+        let rigTricks = rigged ? Rig.tricks(species, count: Self.trickFrameCount) : [:]
+        tricks = rawTricks.mapValues { $0.map { $0.transformed(trickFit) } }.merging(rigTricks) { $1 }
 
+        // Turbo: the rig at full stride with speed lines sliding past.
+        if rigged {
+            turbo = Rig.frames(species, count: n, amp: 1, lines: true)
+            return
+        }
         // Speed lines trail behind the animal at hip height; fast frames add quirks like panting.
         let h = box.height * scale
         let fast = (0..<n).map { RunnerRenderer.run(species, t: CGFloat($0) / CGFloat(n), fast: true).transformed(fit) }
@@ -113,6 +138,9 @@ public final class RunnerSprite {
 
     /// Radius, in canvas units, of the fillets that blend body parts into one silhouette.
     public static var fillet: CGFloat = 0.36
+    /// Opacity of a rigged runner's far side, and of its markings.
+    public static var farAlpha: CGFloat = 0.42
+    public static var toneAlpha: CGFloat = 0.4
 
     /// Draws `frame` scaled into `rect`, keeping aspect ratio.
     ///
@@ -161,6 +189,15 @@ public final class RunnerSprite {
             ctx.endTransparencyLayer()
             ctx.setAlpha(1)
         }
+        // A rigged runner's far side: one faint layer, so overlapping legs don't double up.
+        if !frame.far.isEmpty {
+            ctx.setAlpha(farAlpha)
+            ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+            ctx.setFillColor(opaque)
+            for p in frame.far { ctx.addPath(p); ctx.fillPath() }
+            ctx.endTransparencyLayer()
+            ctx.setAlpha(1)
+        }
         paint(frame.faint + frame.solid, alpha: 1)
         ctx.setFillColor(opaque)
         for p in frame.fur { ctx.addPath(p); ctx.fillPath() }
@@ -168,6 +205,18 @@ public final class RunnerSprite {
         ctx.setBlendMode(.clear)
         for p in frame.holes { ctx.addPath(p); ctx.fillPath() }
         ctx.setBlendMode(.normal)
+
+        // Markings refill their cut-outs at a lower opacity; then crisp details on top.
+        if !frame.tone.isEmpty {
+            ctx.setAlpha(toneAlpha)
+            ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+            ctx.setFillColor(opaque)
+            for p in frame.tone { ctx.addPath(p); ctx.fillPath() }
+            ctx.endTransparencyLayer()
+            ctx.setAlpha(1)
+        }
+        ctx.setFillColor(opaque)
+        for p in frame.top { ctx.addPath(p); ctx.fillPath() }
 
         ctx.setAlpha(accentAlpha)
         ctx.beginTransparencyLayer(auxiliaryInfo: nil)

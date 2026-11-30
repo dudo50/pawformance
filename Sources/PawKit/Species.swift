@@ -1,15 +1,15 @@
 import CoreGraphics
 
-/// A runner is described entirely by numbers. No sprite sheets: the renderer turns these
-/// proportions into a smooth, resolution-independent run cycle.
+/// A runner: who it is, how it moves, and how it's drawn (`look`). No sprite sheets: the
+/// renderer turns the drawing into a smooth, resolution-independent run cycle.
 ///
 /// Adding an animal = adding one entry to `Species.all`. See CONTRIBUTING.md.
 public struct Species: Identifiable, Hashable, Sendable, CustomStringConvertible {
 
     public enum Gait: String, Hashable, Sendable {
-        /// Rotary gallop: cats, dogs, horses. Front and hind pairs alternate.
+        /// Rotary gallop: cats and dogs (horses get the transverse gallop).
         case gallop
-        /// Bunny hop: both hind legs push together, big airtime.
+        /// A rabbit's hop: the hind legs push together, big airtime.
         case hop
         /// Diagonal pairs move together: small, busy critters.
         case trot
@@ -19,18 +19,6 @@ public struct Species: Identifiable, Hashable, Sendable, CustomStringConvertible
         case stride
         /// Flapping flight (birds).
         case flight
-    }
-
-    public enum Ears: Hashable, Sendable {
-        /// Triangle ears. `tilt` > 0 leans them back.
-        case pointed(size: CGFloat, width: CGFloat, tilt: CGFloat)
-        /// Floppy ears that stream back while running.
-        case floppy(length: CGFloat, width: CGFloat)
-        /// Long upright ears (bunnies).
-        case long(length: CGFloat, width: CGFloat)
-        /// Small round ears (hamsters, big cats).
-        case round(radius: CGFloat)
-        case none
     }
 
     /// A signature move, played every minute or two (and when you click the pet).
@@ -73,15 +61,6 @@ public struct Species: Identifiable, Hashable, Sendable, CustomStringConvertible
         case swoop
     }
 
-    /// How the feet move through a stride (quadrupeds).
-    var locomotion: Locomotion {
-        switch gait {
-        case .hop: return .hop
-        case .trot: return .trot
-        default: return hooves ? .horseGallop : .gallop
-        }
-    }
-
     /// The kind of skeleton.
     public enum Plan: Sendable { case quadruped, biped, bird }
 
@@ -98,65 +77,16 @@ public struct Species: Identifiable, Hashable, Sendable, CustomStringConvertible
         case loaf, tailWrap, curl, sploot, chinDown, standing, ball
     }
 
-    public enum Tail: Hashable, Sendable {
-        /// Long thin tail with a travelling wave. `lift` raises it, `curl` bends the tip up.
-        case whip(length: CGFloat, width: CGFloat, lift: CGFloat, curl: CGFloat)
-        /// Happy wagging tail pointing up and back at `angle` (radians).
-        case wag(length: CGFloat, width: CGFloat, angle: CGFloat)
-        /// Big fluffy tail (foxes, squirrels).
-        case bushy(length: CGFloat, width: CGFloat, lift: CGFloat)
-        /// A pom-pom (bunnies, corgis).
-        case pom(radius: CGFloat)
-        /// Flowing tail (horses).
-        case flowing(length: CGFloat, width: CGFloat)
-        /// A bushy tail carried low that sweeps back and curves up at the tip (shepherds, wolves).
-        case saber(length: CGFloat, width: CGFloat)
-        case none
-    }
-
     public let id: String
     public let name: String
     public let emoji: String
     public let blurb: String
 
     public var gait: Gait = .gallop
-
-    // Body: a capsule from hip to chest.
-    public var bodyLength: CGFloat = 8.6
-    public var hipRadius: CGFloat = 2.4
-    public var chestRadius: CGFloat = 2.6
-    /// How much the spine stretches and gathers each stride.
-    public var spineFlex: CGFloat = 0.14
-    /// Body rocking (radians).
-    public var pitchAmp: CGFloat = 0.10
-    /// Airtime at full stretch.
-    public var suspension: CGFloat = 0.8
-
-    // Legs: two segments each, tapered, with a round paw.
-    /// Leg bones: upper arm, forearm and pastern in front; thigh, shin and metatarsus behind.
-    /// The hind shin and metatarsus are scaled automatically so the animal stands level.
-    public var frontUpper: CGFloat = 2.5
-    public var frontLower: CGFloat = 3.0
-    public var frontFoot: CGFloat = 0.9
-    public var hindUpper: CGFloat = 2.6
-    public var hindLower: CGFloat = 2.8
-    public var hindFoot: CGFloat = 1.6
-    public var legTop: CGFloat = 1.0
-    public var legBottom: CGFloat = 0.55
-    public var paw: CGFloat = 0.6
-
-    // Head.
-    public var neckLength: CGFloat = 2.5
-    public var neckAngle: CGFloat = 0.55
-    public var neckWidth: CGFloat = 1.2
-    public var headRadius: CGFloat = 2.35
-    public var snoutLength: CGFloat = 0.6
-    public var snoutRadius: CGFloat = 0.9
-    public var snoutAngle: CGFloat = -0.2
-    public var eyeRadius: CGFloat = 0.42
-    public var ears: Ears = .pointed(size: 2.2, width: 0.85, tilt: 0.1)
-    public var tail: Tail = .whip(length: 8, width: 0.5, lift: 0.5, curl: 0.9)
-    public var mane = false
+    /// How the animal is drawn (four-legged animals).
+    var look = Look()
+    /// How folded the hind legs are when standing (rabbits sit on their haunches).
+    var crouch: CGFloat = 0
 
     // Personality.
     /// Quirky moves done every so often, picked at random. The first is the signature move.
@@ -171,42 +101,19 @@ public struct Species: Identifiable, Hashable, Sendable, CustomStringConvertible
     public var pantsWhenFast = false
     /// Runs inside a wheel of this radius (0 = no wheel).
     public var wheelRadius: CGFloat = 0
-    /// One line about the animal's quirks, shown in the picker.
+    /// One line about the animal's quirks, for contributors and reviewers.
     public var quirk = ""
 
-    // Shape details.
-    /// How far the belly tucks up behind the chest (0 = round, 0.6 = greyhound).
-    public var bellyTuck: CGFloat = 0.22
-    /// Height of the back between withers and croup, relative to the smaller body radius.
-    public var backLine: CGFloat = 0.88
-    /// How much the back arches when the stride gathers.
-    public var archAmount: CGFloat = 0.35
-    /// Fullness of the cheeks (cats, hamsters).
-    public var cheeks: CGFloat = 0
-    /// Lower jaw strength (dogs, horses).
-    public var jaw: CGFloat = 0
-    /// Hind paw size relative to `paw` (bunnies have big feet).
-    public var hindPaw: CGFloat = 1
+    var hooves: Bool { if case .hoof = look.front.foot { return true } else { return false } }
 
-    // Drawing.
-    /// Head profile as a closed outline in head-radius units (x forward, y up), traced smoothly.
-    public var headShape: [CGPoint] = HeadShape.cat
-    /// Eye centre and mouth corner on that profile.
-    public var eyeAt = CGPoint(x: 0.48, y: 0.26)
-    public var mouthAt = CGPoint(x: 0.95, y: -0.35)
-    /// Extra rotation of the whole head (radians, − tips the nose down).
-    public var headTilt: CGFloat = 0
-    /// How much the top of the neck arches (horses have a big crest).
-    public var crest: CGFloat = 0.05
-    /// Hooves instead of paws.
-    public var hooves = false
-    /// Constant nose-up tilt of the body, for breeds with a sloping topline.
-    public var stanceTilt: CGFloat = 0
-    /// How folded the hind legs are when standing (rabbits sit on their haunches).
-    public var crouch: CGFloat = 0
-    /// Eye shape: slant (radians) and height relative to width.
-    public var eyeSlant: CGFloat = 0.25
-    public var eyeAspect: CGFloat = 0.78
+    /// How the feet move through a stride (four-legged animals).
+    var locomotion: Locomotion {
+        switch gait {
+        case .hop: return .hop
+        case .trot: return .trot
+        default: return hooves ? .horseGallop : .gallop
+        }
+    }
 
     public init(id: String, name: String, emoji: String, blurb: String, _ configure: (inout Species) -> Void = { _ in }) {
         self.id = id
@@ -221,153 +128,247 @@ public struct Species: Identifiable, Hashable, Sendable, CustomStringConvertible
     public func hash(into h: inout Hasher) { h.combine(id) }
 }
 
+// MARK: - The animals
+//
+// Each one is drawn from reference proportions: a side-view torso and head traced as outlines,
+// real bone lengths, and leg widths at every joint. Units are about a tenth of the height at the
+// withers.
+
 public extension Species {
 
+    /// A domestic shorthair: small round head, upright ears set wide, a long supple body and a long
+    /// tail carried out behind.
     static let cat = Species(id: "cat", name: "Cat", emoji: "🐈", blurb: "The classic. Sprints, naps, judges you.") {
-        $0.frontUpper = 2.4; $0.frontLower = 2.55; $0.frontFoot = 0.8; $0.hindFoot = 1.45
-        $0.legTop = 1.05; $0.legBottom = 0.58
-        $0.tail = .whip(length: 8, width: 0.5, lift: 0.05, curl: 0.75)
-        $0.headRadius = 2.2; $0.ears = .pointed(size: 1.8, width: 1.05, tilt: 0.06)
-        $0.bellyTuck = 0.25; $0.headShape = HeadShape.cat
+        $0.look = Look(
+            length: 7.4,
+            front: .front([2.1, 2.3, 0.75], upper: 0.6, elbow: 0.52, wrist: 0.3, pastern: 0.26,
+                          foot: .paw(length: 0.46, height: 0.3)),
+            hind: .hind([2.5, 2.6, 1.5], thigh: 1.3, stifle: 0.75, hock: 0.38, cannon: 0.25,
+                        foot: .paw(length: 0.5, height: 0.3)),
+            torso: Look.pts([(-0.95, 1.75), (-1.5, 1.3), (-1.75, 0.55), (-1.45, -0.1), (-0.5, -0.45), (1.2, -0.75), (3.0, -0.95),
+                             (4.8, -1.3), (6.4, -1.75), (7.4, -1.6), (8.05, -0.85), (8.3, 0.25),
+                             (7.6, 2.25), (6.0, 2.05), (3.6, 2.0), (1.4, 2.25), (-0.1, 2.15)]),
+            throatAt: 11, withersAt: 12,
+            neckLength: 1.7, neckAngle: 0.55, crest: 0.15, throat: 0.05,
+            head: Look.pts([(-0.45, -0.75), (0.3, -0.92), (1.35, -0.75), (1.7, -0.55), (1.95, -0.38), (2.15, -0.18),
+                            (2.2, 0.0), (2.08, 0.18), (1.75, 0.4), (1.2, 0.9), (0.4, 1.15), (-0.35, 1.0)]),
+            headAngle: -0.08, eye: CGPoint(x: 1.25, y: 0.45), eyeSize: 0.3, eyeSlant: 0.25, eyeAspect: 0.7,
+            mouth: CGPoint(x: 1.7, y: -0.5), nose: CGPoint(x: 2.2, y: 0),
+            ear: .init(back: CGPoint(x: -0.1, y: 1.0), front: CGPoint(x: 0.85, y: 1.08), tip: CGPoint(x: 0.25, y: 2.1),
+                       bulge: 0.1, round: 0.12, far: CGPoint(x: 0.6, y: -0.08), farTurn: -0.12),
+            tail: .init(length: 6.4, widths: [0.33, 0.3, 0.28, 0.27, 0.26, 0.24], droop: 0.05, curl: 0.45, lift: 0.2, wave: 0.2),
+            spineFlex: 0.2, pitchAmp: 0.12, suspension: 0.9, arch: 0.9)
         $0.tricks = [.zoomies, .stretch, .leap]; $0.napStyle = .tailWrap
         $0.quirk = "Random zoomies, long stretches and big leaps. Naps with its tail wrapped around its paws."
     }
 
-    /// A German Shepherd: upright ears, long wedge muzzle, sloping topline, angulated hind legs
-    /// and a bushy saber tail.
+    /// A German Shepherd: big upright ears, a long wedge muzzle, a sloping topline, deep chest,
+    /// angulated hind legs and a bushy tail carried low.
     static let dog = Species(id: "dog", name: "Dog", emoji: "🐕", blurb: "A loyal German Shepherd: ears up, tail out, all heart.") {
-        $0.bodyLength = 9.8; $0.hipRadius = 2.25; $0.chestRadius = 3.15
-        $0.frontUpper = 3.9; $0.frontLower = 3.5; $0.hindUpper = 4.4; $0.hindLower = 3.3
-        $0.legTop = 1.15; $0.legBottom = 0.6; $0.paw = 0.66
-        $0.neckLength = 3.0; $0.neckAngle = 0.62; $0.neckWidth = 1.5
-        $0.headRadius = 2.15; $0.eyeRadius = 0.4
-        $0.ears = .pointed(size: 2.8, width: 1.05, tilt: -0.08)
-        $0.tail = .saber(length: 6.4, width: 0.72)
-        $0.bellyTuck = 0.32; $0.backLine = 0.92; $0.headShape = HeadShape.dog; $0.stanceTilt = 0.07
-        $0.eyeAt = CGPoint(x: 0.56, y: 0.34); $0.mouthAt = CGPoint(x: 1.4, y: -0.46); $0.headTilt = -0.1; $0.crest = 0.18
+        $0.look = Look(
+            length: 7.6,
+            front: .front([2.7, 3.0, 1.1], upper: 0.8, elbow: 0.68, wrist: 0.38, pastern: 0.32,
+                          foot: .paw(length: 0.62, height: 0.36)),
+            hind: .hind([3.2, 3.4, 1.9], thigh: 1.7, stifle: 0.95, hock: 0.46, cannon: 0.3,
+                        foot: .paw(length: 0.66, height: 0.36)),
+            torso: Look.pts([(-1.15, 2.35), (-1.85, 1.75), (-2.1, 0.8), (-1.75, -0.1), (-0.6, -0.6), (1.2, -0.95),
+                             (3.0, -1.05), (4.6, -1.45), (6.0, -2.0), (7.2, -2.3), (8.3, -1.75), (8.85, -0.6), (8.9, 0.5),
+                             (8.0, 3.5), (6.6, 3.4), (4.2, 3.0), (2.0, 2.8), (0.5, 2.75)]),
+            throatAt: 12, withersAt: 13,
+            neckLength: 3.3, neckAngle: 0.8, crest: 0.35, throat: 0.1,
+            head: Look.pts([(-0.7, -1.3), (0.25, -1.6), (1.6, -1.38), (3.05, -1.05), (4.0, -0.78), (4.55, -0.48),
+                            (4.75, -0.1), (4.55, 0.22), (3.5, 0.4), (2.1, 0.78), (1.25, 1.3), (0.25, 1.55), (-0.75, 1.25)]),
+            headAngle: -0.3, eye: CGPoint(x: 1.3, y: 0.6), eyeSize: 0.32, eyeSlant: 0.3, eyeAspect: 0.66,
+            mouth: CGPoint(x: 3.5, y: -0.92), nose: CGPoint(x: 4.75, y: 0),
+            ear: .init(back: CGPoint(x: -0.45, y: 1.35), front: CGPoint(x: 0.75, y: 1.5), tip: CGPoint(x: -0.05, y: 3.75),
+                       bulge: 0.14, round: 0.1, far: CGPoint(x: -0.12, y: -0.12), farTurn: 0.06),
+            tail: .init(length: 5.6, widths: [0.42, 0.55, 0.62, 0.6, 0.5, 0.32], droop: 1.15, curl: 0.9, lift: 0.7, wave: 0.15),
+            spineFlex: 0.12, pitchAmp: 0.1, suspension: 0.8, arch: 0.8)
         $0.tricks = [.playBow, .spin, .zoomies]; $0.napStyle = .chinDown; $0.pantsWhenFast = true
         $0.quirk = "Play-bows, chases its own tail and pants when running hard. Thumps its tail in its sleep."
     }
 
-    /// A Pembroke Welsh Corgi: long, low and deep-chested, sturdy short legs, foxy head, big
-    /// upright ears and a fluffy rump with just a stub of a tail.
+    /// A Pembroke Welsh Corgi: long, low and deep-chested on short sturdy legs, a foxy head with big
+    /// upright ears, a fluffy chest and rump and just a stub of a tail.
     static let corgi = Species(id: "corgi", name: "Corgi", emoji: "🐶", blurb: "Tiny legs. Maximum effort.") {
-        $0.bodyLength = 7.4; $0.hipRadius = 2.35; $0.chestRadius = 2.75
-        $0.frontUpper = 2.3; $0.frontLower = 1.45; $0.frontFoot = 0.6
-        $0.hindUpper = 2.2; $0.hindLower = 1.4; $0.hindFoot = 0.9
-        $0.legTop = 0.98; $0.legBottom = 0.62; $0.paw = 0.66
-        $0.suspension = 0.45; $0.spineFlex = 0.1; $0.pitchAmp = 0.06
-        $0.neckLength = 2.3; $0.neckAngle = 0.72; $0.neckWidth = 1.45; $0.crest = 0.12
-        $0.headRadius = 2.05; $0.eyeRadius = 0.4
-        $0.ears = .pointed(size: 2.25, width: 1.05, tilt: 0.12)
-        $0.tail = .pom(radius: 0.75)
-        $0.bellyTuck = 0.08; $0.backLine = 0.96; $0.archAmount = 0.12
-        $0.headShape = HeadShape.corgi; $0.eyeAt = CGPoint(x: 0.5, y: 0.32); $0.mouthAt = CGPoint(x: 1.25, y: -0.36)
+        $0.look = Look(
+            length: 6.4,
+            front: .front([1.6, 1.3, 0.55], upper: 0.62, elbow: 0.6, wrist: 0.42, pastern: 0.38,
+                          foot: .paw(length: 0.6, height: 0.38)),
+            hind: .hind([1.8, 1.5, 0.8], thigh: 1.15, stifle: 0.72, hock: 0.45, cannon: 0.38,
+                        foot: .paw(length: 0.62, height: 0.38)),
+            torso: Look.pts([(-0.9, 2.35), (-1.75, 1.95), (-2.15, 1.0), (-1.95, 0.05), (-0.8, -0.45), (1.2, -0.85), (2.8, -1.0),
+                             (4.3, -1.25), (5.6, -1.45), (6.6, -1.45), (7.45, -0.9), (7.85, 0.05), (7.65, 0.95),
+                             (6.6, 2.55), (4.8, 2.45), (2.8, 2.4), (1.0, 2.45), (-0.2, 2.4)]),
+            throatAt: 12, withersAt: 13,
+            neckLength: 2.3, neckAngle: 0.7, crest: 0.3, throat: 0.12,
+            head: Look.pts([(-0.65, -1.25), (0.3, -1.42), (1.35, -1.2), (2.35, -0.85), (3.05, -0.56), (3.45, -0.3),
+                            (3.55, -0.05), (3.3, 0.17), (2.45, 0.34), (1.6, 0.74), (0.9, 1.25), (0.0, 1.42), (-0.7, 1.12)]),
+            headAngle: -0.2, eye: CGPoint(x: 1.45, y: 0.36), eyeSize: 0.33, eyeSlant: 0.3, eyeAspect: 0.7,
+            mouth: CGPoint(x: 2.7, y: -0.85), nose: CGPoint(x: 3.5, y: 0),
+            ear: .init(back: CGPoint(x: -0.3, y: 1.25), front: CGPoint(x: 0.85, y: 1.35), tip: CGPoint(x: 0.15, y: 3.35),
+                       bulge: 0.14, round: 0.14, far: CGPoint(x: -0.12, y: -0.12), farTurn: 0.06),
+            spineFlex: 0.08, pitchAmp: 0.07, suspension: 0.45, arch: 0.4)
         $0.tricks = [.zoomies, .spin, .playBow]; $0.napStyle = .sploot; $0.paceBoost = 1.15; $0.pantsWhenFast = true
         $0.quirk = "Tiny legs scramble faster. Frapping zoomies, tail chasing, play bows. Sleeps in a full sploot."
     }
 
+    /// A red fox: slender and long-legged, a narrow pointed muzzle, tall ears and a huge brush.
     static let fox = Species(id: "fox", name: "Fox", emoji: "🦊", blurb: "Quick, brown, and very fluffy.") {
-        $0.bodyLength = 8.0; $0.hipRadius = 2.05; $0.chestRadius = 2.35
-        $0.frontUpper = 3.7; $0.frontLower = 3.4; $0.hindUpper = 3.9; $0.hindLower = 3.5
-        $0.legTop = 0.85; $0.legBottom = 0.42; $0.paw = 0.48
-        $0.neckLength = 2.6; $0.neckAngle = 0.6; $0.neckWidth = 1.15
-        $0.headRadius = 2.1; $0.eyeRadius = 0.46
-        $0.ears = .pointed(size: 3.1, width: 0.88, tilt: 0.12)
-        $0.tail = .bushy(length: 8.5, width: 1.3, lift: 0.2)
-        $0.bellyTuck = 0.36; $0.headShape = HeadShape.fox; $0.eyeAt = CGPoint(x: 0.6, y: 0.27)
-        $0.mouthAt = CGPoint(x: 1.25, y: -0.28); $0.headTilt = -0.08
-        $0.eyeSlant = 0.5; $0.eyeAspect = 0.6
+        $0.look = Look(
+            length: 5.4,
+            front: .front([2.0, 2.4, 0.9], upper: 0.6, elbow: 0.48, wrist: 0.26, pastern: 0.22,
+                          foot: .paw(length: 0.42, height: 0.27)),
+            hind: .hind([2.4, 2.7, 1.45], thigh: 1.15, stifle: 0.62, hock: 0.32, cannon: 0.22,
+                        foot: .paw(length: 0.44, height: 0.27)),
+            torso: Look.pts([(-0.85, 1.55), (-1.35, 1.05), (-1.5, 0.4), (-1.2, -0.1), (-0.4, -0.4), (0.9, -0.75), (2.0, -0.85),
+                             (3.5, -1.1), (4.6, -1.55), (5.5, -1.55), (6.1, -0.95), (6.35, 0.1), (6.2, 0.75),
+                             (5.5, 2.05), (4.0, 1.85), (2.4, 1.75), (1.0, 1.85), (-0.1, 1.8)]),
+            throatAt: 12, withersAt: 13,
+            neckLength: 2.0, neckAngle: 0.7, crest: 0.2, throat: 0.15,
+            head: Look.pts([(-0.45, -0.85), (0.3, -1.0), (1.1, -0.75), (1.9, -0.45), (2.55, -0.25), (2.85, -0.08),
+                            (2.88, 0.06), (2.6, 0.18), (1.9, 0.3), (1.1, 0.6), (0.4, 0.95), (-0.35, 0.85)]),
+            headAngle: -0.15, eye: CGPoint(x: 1.05, y: 0.38), eyeSize: 0.24, eyeSlant: 0.4, eyeAspect: 0.6,
+            mouth: CGPoint(x: 2.0, y: -0.5), nose: CGPoint(x: 2.88, y: 0),
+            ear: .init(back: CGPoint(x: -0.3, y: 0.85), front: CGPoint(x: 0.55, y: 0.95), tip: CGPoint(x: -0.05, y: 2.4),
+                       bulge: 0.12, round: 0.08, far: CGPoint(x: -0.1, y: -0.1), farTurn: 0.06),
+            tail: .init(length: 5.5, widths: [0.45, 0.85, 1.1, 1.15, 1.0, 0.55], droop: 0.3, curl: 0.25, lift: 0.25, wave: 0.15),
+            spineFlex: 0.14, pitchAmp: 0.1, suspension: 0.8, arch: 0.7)
         $0.tricks = [.pounce, .leap, .spin]; $0.napStyle = .curl
         $0.quirk = "Dives nose-first like it's hunting mice, leaps and twirls. Sleeps curled up in its tail."
     }
 
+    /// A grey wolf: long legs, a deep narrow chest, a thick ruff round the neck, a broad head with
+    /// a long strong muzzle, and a bushy tail carried low.
+    static let wolf = Species(id: "wolf", name: "Wolf", emoji: "🐺", blurb: "Leader of the pack.") {
+        $0.look = Look(
+            length: 7.8,
+            front: .front([2.9, 3.3, 1.15], upper: 0.85, elbow: 0.72, wrist: 0.42, pastern: 0.35,
+                          foot: .paw(length: 0.66, height: 0.38)),
+            hind: .hind([3.4, 3.6, 2.0], thigh: 1.85, stifle: 1.0, hock: 0.48, cannon: 0.33,
+                        foot: .paw(length: 0.68, height: 0.38)),
+            torso: Look.pts([(-1.15, 2.45), (-1.85, 1.8), (-2.1, 0.85), (-1.75, -0.1), (-0.6, -0.6), (1.2, -1.0), (2.4, -1.15),
+                             (4.5, -1.55), (6.2, -2.3), (7.4, -2.6), (8.5, -1.9), (9.1, -0.6), (9.2, 0.7),
+                             (8.1, 3.8), (6.5, 3.55), (4.2, 3.25), (2.0, 3.15), (0.4, 3.05)]),
+            throatAt: 12, withersAt: 13,
+            neckLength: 3.3, neckAngle: 0.55, crest: 0.6, throat: 0.45,
+            head: Look.pts([(-0.6, -1.25), (0.3, -1.45), (1.5, -1.2), (2.8, -0.95), (3.65, -0.72), (4.15, -0.45),
+                            (4.3, -0.15), (4.15, 0.12), (3.2, 0.32), (2.0, 0.6), (1.2, 1.1), (0.3, 1.35), (-0.6, 1.1)]),
+            headAngle: -0.25, eye: CGPoint(x: 1.3, y: 0.55), eyeSize: 0.27, eyeSlant: 0.3, eyeAspect: 0.62,
+            mouth: CGPoint(x: 3.1, y: -0.85), nose: CGPoint(x: 4.3, y: -0.1),
+            ear: .init(back: CGPoint(x: -0.3, y: 1.2), front: CGPoint(x: 0.6, y: 1.3), tip: CGPoint(x: 0.05, y: 2.7),
+                       bulge: 0.14, round: 0.12, far: CGPoint(x: -0.12, y: -0.12), farTurn: 0.06),
+            tail: .init(length: 5.0, widths: [0.5, 0.75, 0.85, 0.82, 0.7, 0.4], droop: 1.0, curl: 0.3, lift: 0.6, wave: 0.12),
+            spineFlex: 0.13, pitchAmp: 0.09, suspension: 0.9, arch: 0.8)
+        $0.pantsWhenFast = true
+        $0.tricks = [.howl, .leap, .spin]; $0.napStyle = .curl
+        $0.quirk = "Howls at the moon, leaps, chases its tail. Sleeps curled up nose under tail."
+    }
+
+    /// A rabbit: a round body over big haunches, long ears, long hind feet and a cotton tail.
     static let bunny = Species(id: "bunny", name: "Bunny", emoji: "🐇", blurb: "Hops harder the more you compile.") {
         $0.gait = .hop
-        $0.bodyLength = 5.5; $0.hipRadius = 3.0; $0.chestRadius = 2.2
-        $0.frontUpper = 2.0; $0.frontLower = 1.6; $0.hindUpper = 2.6; $0.hindLower = 2.6; $0.hindFoot = 2.2
-        $0.legTop = 1.1; $0.legBottom = 0.7; $0.paw = 0.7
-        $0.suspension = 2.5; $0.spineFlex = 0.25; $0.pitchAmp = 0.3
-        $0.neckLength = 1.2; $0.neckAngle = 0.8; $0.neckWidth = 1.4
-        $0.headRadius = 2.2; $0.snoutLength = 0.8; $0.snoutRadius = 1.0
-        $0.ears = .long(length: 5.0, width: 0.92)
-        $0.tail = .pom(radius: 0.85)
         $0.crouch = 0.62
-        $0.hindPaw = 1.45; $0.bellyTuck = 0; $0.backLine = 1.05; $0.archAmount = 0.35
-        $0.headShape = HeadShape.bunny; $0.eyeAt = CGPoint(x: 0.42, y: 0.3); $0.mouthAt = CGPoint(x: 0.98, y: -0.32)
+        $0.look = Look(
+            length: 4.4,
+            front: .front([1.4, 1.5, 0.6], upper: 0.45, elbow: 0.4, wrist: 0.26, pastern: 0.24,
+                          foot: .paw(length: 0.4, height: 0.25)),
+            hind: .hind([2.2, 2.4, 2.0], thigh: 1.45, stifle: 0.8, hock: 0.4, cannon: 0.27,
+                        foot: .paw(length: 0.7, height: 0.3)),
+            torso: Look.pts([(-1.0, 1.9), (-1.75, 1.35), (-2.05, 0.45), (-1.8, -0.3), (-0.9, -0.7), (0.6, -0.95), (1.8, -1.0),
+                             (3.2, -1.15), (4.3, -1.3), (5.0, -0.9), (5.35, -0.1), (5.3, 0.6),
+                             (4.5, 2.3), (3.2, 2.6), (1.8, 2.85), (0.5, 2.8), (-0.4, 2.5)]),
+            throatAt: 11, withersAt: 12,
+            neckLength: 1.2, neckAngle: 0.9, crest: 0.05, throat: 0.3,
+            head: Look.pts([(-0.5, -1.0), (0.3, -1.2), (1.2, -1.05), (1.85, -0.72), (2.25, -0.4), (2.42, -0.1),
+                            (2.38, 0.15), (2.1, 0.45), (1.5, 0.85), (0.7, 1.12), (-0.1, 1.1), (-0.6, 0.85)]),
+            headAngle: -0.25, eye: CGPoint(x: 1.0, y: 0.4), eyeSize: 0.33, eyeSlant: 0.1, eyeAspect: 0.8,
+            mouth: CGPoint(x: 1.9, y: -0.7), nose: CGPoint(x: 2.4, y: 0),
+            ear: .init(back: CGPoint(x: -0.3, y: 0.95), front: CGPoint(x: 0.35, y: 1.05), tip: CGPoint(x: -1.0, y: 4.6),
+                       bulge: 0.25, round: 0.3, far: CGPoint(x: 0.25, y: -0.05), farTurn: 0.3, bounce: 0.18),
+            tail: .init(length: 0.8, widths: [0.5, 0.6, 0.5], droop: -0.8, curl: 0, lift: 0, wave: 0.1),
+            spineFlex: 0.25, pitchAmp: 0.3, suspension: 2.0, arch: 0.9)
         $0.tricks = [.binky, .periscope, .zoomies]; $0.napStyle = .loaf; $0.paceBoost = 0.9
         $0.quirk = "Binkies (twisting jumps of joy), stands up tall to look around. Flicks an ear while napping."
     }
 
-    /// A Thoroughbred: deep barrel, long legs with slim cannons and hard hooves, a long arched
-    /// neck with a mane, and a long wedge-shaped head.
+    /// A Thoroughbred: a deep barrel on long, clean legs with knees, hocks and hooves, a long arched
+    /// neck with a mane, and a long head carried low.
     static let horse = Species(id: "horse", name: "Horse", emoji: "🐎", blurb: "Full gallop when the fans spin up.") {
-        $0.bodyLength = 9.2; $0.hipRadius = 3.15; $0.chestRadius = 3.5
-        $0.frontUpper = 3.3; $0.frontLower = 3.9; $0.frontFoot = 2.6
-        $0.hindUpper = 3.5; $0.hindLower = 3.8; $0.hindFoot = 3.1
-        $0.legTop = 1.3; $0.legBottom = 0.48; $0.paw = 0.95
-        $0.spineFlex = 0.06; $0.pitchAmp = 0.08; $0.archAmount = 0.12; $0.suspension = 1.2
-        $0.neckLength = 5.6; $0.neckAngle = 0.92; $0.neckWidth = 1.55; $0.crest = 0.14
-        $0.headRadius = 1.6; $0.eyeRadius = 0.34
-        $0.ears = .pointed(size: 1.15, width: 0.55, tilt: -0.15)
-        $0.tail = .flowing(length: 7.5, width: 1.15)
-        $0.mane = true
-        $0.bellyTuck = 0.1; $0.backLine = 0.84; $0.hooves = true
-        $0.headShape = HeadShape.horse; $0.eyeAt = CGPoint(x: 0.3, y: 0.28); $0.mouthAt = CGPoint(x: 2.6, y: -0.6)
-        $0.headTilt = -0.62
+        $0.look = Look(
+            length: 13.5,
+            front: .front([3.5, 4.2, 3.4], upper: 1.6, elbow: 1.35, wrist: 0.62, pastern: 0.47,
+                          foot: .hoof(size: 1.25)),
+            hind: .hind([5.0, 4.8, 3.6], thigh: 3.0, stifle: 1.75, hock: 0.82, cannon: 0.48,
+                        foot: .hoof(size: 1.25)),
+            torso: Look.pts([(-2.3, 4.5), (-3.2, 3.5), (-3.5, 1.9), (-3.0, 0.4), (-1.4, -0.6), (1.4, -2.2),
+                             (4.5, -3.3), (8.0, -4.0), (11.0, -4.3), (12.6, -3.9), (14.0, -2.3), (14.6, -0.2), (14.3, 1.6),
+                             (11.6, 5.9), (9.6, 5.3), (6.0, 5.0), (2.5, 5.3), (0.3, 5.6)]),
+            throatAt: 12, withersAt: 13,
+            neckLength: 7.2, neckAngle: 0.68, crest: 0.9, throat: -0.15,
+            head: Look.pts([(-0.9, -1.6), (0.3, -2.2), (1.5, -2.2), (2.6, -1.55), (4.2, -1.25), (5.4, -1.2), (5.9, -1.25),
+                            (6.35, -0.95), (6.55, -0.5), (6.45, -0.05), (5.6, 0.25), (3.8, 0.6), (2.0, 0.95), (0.6, 1.05),
+                            (-0.6, 0.6)]),
+            headAngle: -0.88, eye: CGPoint(x: 1.7, y: 0.45), eyeSize: 0.4, eyeSlant: 0.15, eyeAspect: 0.7,
+            mouth: CGPoint(x: 5.9, y: -1.1), nose: CGPoint(x: 6.5, y: -0.4),
+            ear: .init(back: CGPoint(x: 0.1, y: 0.95), front: CGPoint(x: 0.75, y: 1.0), tip: CGPoint(x: 0.7, y: 2.5),
+                       bulge: 0.18, round: 0.15, far: CGPoint(x: 0.35, y: 0.05)),
+            mane: 0.5,
+            tail: .init(length: 9, widths: [0.55, 0.8, 0.95, 0.95, 0.8, 0.45], droop: 0.95, curl: -0.35, lift: 0.75, wave: 0.12),
+            spineFlex: 0.05, pitchAmp: 0.08, suspension: 1.6, arch: 0.6)
         $0.tricks = [.rear, .buck, .zoomies]; $0.napStyle = .standing; $0.paceBoost = 0.9
         $0.quirk = "Long, loping strides. Rears up, bucks, bolts. Dozes standing up."
     }
 
-    /// Built for speed: a small head, very deep chest, wasp waist, long slender legs and a long
-    /// tail that curls up at the tip.
+    /// Built for speed: a small rounded head, a very deep chest, a wasp waist, long slender legs and
+    /// a long tail that curls up at the tip.
     static let cheetah = Species(id: "cheetah", name: "Cheetah", emoji: "🐆", blurb: "For when your CPU hits 100%.") {
-        $0.bodyLength = 8.0; $0.hipRadius = 1.95; $0.chestRadius = 2.85
-        $0.frontUpper = 2.8; $0.frontLower = 3.9; $0.frontFoot = 1.0
-        $0.hindUpper = 3.0; $0.hindLower = 3.6; $0.hindFoot = 2.0
-        $0.legTop = 0.88; $0.legBottom = 0.38; $0.paw = 0.5
-        $0.spineFlex = 0.3; $0.archAmount = 0.65; $0.suspension = 1.4
-        $0.neckLength = 2.3; $0.neckAngle = 0.5; $0.neckWidth = 1.05; $0.crest = 0.08
-        $0.headRadius = 1.5; $0.eyeRadius = 0.32
-        $0.ears = .round(radius: 0.4)
-        $0.tail = .whip(length: 9.5, width: 0.42, lift: -0.3, curl: 0.85)
-        $0.bellyTuck = 0.78; $0.backLine = 0.82
-        $0.headShape = HeadShape.cheetah; $0.eyeAt = CGPoint(x: 0.45, y: 0.26); $0.mouthAt = CGPoint(x: 0.85, y: -0.34)
+        $0.look = Look(
+            length: 6.6,
+            front: .front([2.2, 3.0, 1.0], upper: 0.65, elbow: 0.55, wrist: 0.29, pastern: 0.25,
+                          foot: .paw(length: 0.42, height: 0.27)),
+            hind: .hind([2.7, 3.1, 1.7], thigh: 1.25, stifle: 0.65, hock: 0.33, cannon: 0.24,
+                        foot: .paw(length: 0.46, height: 0.27)),
+            torso: Look.pts([(-0.95, 1.3), (-1.4, 0.85), (-1.55, 0.25), (-1.25, -0.15), (-0.4, -0.45), (0.8, -0.6), (2.2, -0.55),
+                             (3.8, -1.3), (5.2, -2.3), (6.5, -2.35), (7.3, -1.4), (7.55, -0.2), (7.4, 0.8),
+                             (6.6, 2.4), (5.2, 2.0), (3.2, 1.55), (1.5, 1.6), (0.2, 1.65)]),
+            throatAt: 12, withersAt: 13,
+            neckLength: 2.2, neckAngle: 0.45, crest: 0.15, throat: 0.05,
+            head: Look.pts([(-0.3, -0.8), (0.4, -0.95), (1.2, -0.85), (1.75, -0.6), (2.05, -0.35), (2.2, -0.1),
+                            (2.18, 0.1), (1.9, 0.35), (1.3, 0.65), (0.6, 0.85), (-0.05, 0.85), (-0.45, 0.65)]),
+            headAngle: -0.1, eye: CGPoint(x: 1.15, y: 0.35), eyeSize: 0.25, eyeSlant: 0.2, eyeAspect: 0.72,
+            mouth: CGPoint(x: 1.7, y: -0.55), nose: CGPoint(x: 2.2, y: 0),
+            ear: .init(back: CGPoint(x: -0.25, y: 0.7), front: CGPoint(x: 0.25, y: 0.82), tip: CGPoint(x: -0.15, y: 1.25),
+                       bulge: 0.4, round: 0.4, far: CGPoint(x: 0.35, y: 0)),
+            tail: .init(length: 7, widths: [0.4, 0.36, 0.34, 0.32, 0.32, 0.34], droop: 0.5, curl: 0.9, lift: 0.4, wave: 0.15),
+            spineFlex: 0.3, pitchAmp: 0.12, suspension: 1.4, arch: 1.1)
         $0.tricks = [.zoomies, .leap, .stretch]; $0.napStyle = .loaf; $0.turboAt = 0.6; $0.paceBoost = 1.15
         $0.quirk = "The fastest: turbo from 60% load, sprint bursts, huge leaps and lazy stretches."
     }
 
+    /// A Syrian hamster: a round body, a round head with full cheeks, tiny legs. Lives in its wheel.
     static let hamster = Species(id: "hamster", name: "Hamster", emoji: "🐹", blurb: "A wheel-certified athlete.") {
         $0.gait = .trot
-        $0.bodyLength = 5.0; $0.hipRadius = 3.2; $0.chestRadius = 3.0
-        $0.frontUpper = 1.0; $0.frontLower = 0.8; $0.hindUpper = 1.1; $0.hindLower = 0.8
-        $0.legTop = 0.8; $0.legBottom = 0.6; $0.paw = 0.6
-        $0.suspension = 0.3; $0.spineFlex = 0.05
-        $0.neckLength = 0.8; $0.neckAngle = 0.5; $0.neckWidth = 2.0
-        $0.headRadius = 2.6; $0.snoutLength = 0.8; $0.snoutRadius = 1.2
-        $0.ears = .round(radius: 0.9)
-        $0.tail = .none
-        $0.bellyTuck = 0; $0.backLine = 1.1; $0.archAmount = 0.1
-        $0.headShape = HeadShape.hamster; $0.eyeAt = CGPoint(x: 0.42, y: 0.32); $0.mouthAt = CGPoint(x: 0.9, y: -0.35)
-        $0.tricks = [.loop, .cheeks, .zoomies]; $0.napStyle = .ball; $0.wheelRadius = 7.4; $0.paceBoost = 1.25
+        $0.look = Look(
+            length: 3.2,
+            front: .front([0.6, 0.55, 0.3], upper: 0.38, elbow: 0.32, wrist: 0.24, pastern: 0.22,
+                          foot: .paw(length: 0.35, height: 0.22)),
+            hind: .hind([0.75, 0.65, 0.4], thigh: 0.6, stifle: 0.42, hock: 0.27, cannon: 0.24,
+                        foot: .paw(length: 0.4, height: 0.22)),
+            torso: Look.pts([(-1.1, 1.6), (-1.55, 0.9), (-1.6, 0.0), (-1.3, -0.75), (-0.4, -1.1), (1.0, -1.15), (2.4, -1.15),
+                             (3.4, -1.0), (4.0, -0.5), (4.2, 0.2),
+                             (3.7, 2.0), (2.6, 2.4), (1.2, 2.5), (0.0, 2.25)]),
+            throatAt: 9, withersAt: 10,
+            neckLength: 0.7, neckAngle: 0.6, crest: 0.1, throat: 0.2,
+            head: Look.pts([(-0.6, -1.05), (0.2, -1.25), (0.95, -1.05), (1.5, -0.7), (1.85, -0.35), (1.98, -0.05),
+                            (1.9, 0.2), (1.6, 0.55), (1.0, 0.9), (0.3, 1.05), (-0.4, 0.9)]),
+            headAngle: -0.1, eye: CGPoint(x: 0.95, y: 0.35), eyeSize: 0.25, eyeSlant: 0, eyeAspect: 0.9,
+            mouth: CGPoint(x: 1.4, y: -0.75), nose: CGPoint(x: 1.98, y: 0),
+            ear: .init(back: CGPoint(x: -0.15, y: 0.85), front: CGPoint(x: 0.35, y: 0.95), tip: CGPoint(x: 0.05, y: 1.45),
+                       bulge: 0.5, round: 0.5, far: CGPoint(x: 0.4, y: 0)),
+            spineFlex: 0.05, pitchAmp: 0.05, suspension: 0.25, arch: 0.15)
+        $0.tricks = [.loop, .cheeks, .zoomies]; $0.napStyle = .ball; $0.wheelRadius = 4.5; $0.paceBoost = 1.25
         $0.quirk = "Runs in its wheel (sometimes all the way around), stuffs its cheeks. Naps in a ball."
-    }
-
-    /// A grey wolf: long legs, deep narrow chest, thick neck ruff, bushy low tail, and it howls.
-    static let wolf = Species(id: "wolf", name: "Wolf", emoji: "🐺", blurb: "Leader of the pack.") {
-        $0.bodyLength = 8.6; $0.hipRadius = 2.35; $0.chestRadius = 3.0
-        $0.frontUpper = 4.5; $0.frontLower = 4.0; $0.hindUpper = 4.8; $0.hindLower = 3.9
-        $0.legTop = 1.12; $0.legBottom = 0.58; $0.paw = 0.74
-        $0.neckLength = 2.9; $0.neckAngle = 0.5; $0.neckWidth = 1.75; $0.crest = 0.3
-        $0.headRadius = 2.25; $0.eyeRadius = 0.38
-        $0.ears = .pointed(size: 2.1, width: 1.0, tilt: 0.18)
-        $0.tail = .bushy(length: 6.6, width: 0.95, lift: -0.12)
-        $0.bellyTuck = 0.3; $0.backLine = 0.95; $0.headShape = HeadShape.wolf
-        $0.eyeAt = CGPoint(x: 0.62, y: 0.32); $0.mouthAt = CGPoint(x: 1.35, y: -0.48); $0.headTilt = -0.14
-        $0.eyeSlant = 0.38; $0.eyeAspect = 0.66
-        $0.pantsWhenFast = true
-        $0.tricks = [.howl, .leap, .spin]; $0.napStyle = .curl
-        $0.quirk = "Howls at the moon, leaps, chases its tail. Sleeps curled up nose under tail."
     }
 
     /// An emperor-style penguin: upright, white-fronted, waddling with its flippers out.
@@ -380,9 +381,8 @@ public extension Species {
     /// A T. rex: a body balanced over the hips by a long tail, a huge head, tiny arms.
     static let dino = Species(id: "dino", name: "Dinosaur", emoji: "🦖", blurb: "A T. rex, tiny arms and all.") {
         $0.gait = .stride
-        $0.hindUpper = 3.9; $0.hindLower = 4.1; $0.hindFoot = 2.4
-        $0.legTop = 1.75; $0.legBottom = 0.62; $0.paw = 0.82; $0.hindPaw = 1.45
-        $0.headRadius = 1.6
+        $0.look.hind = .hind([3.9, 4.1, 2.4], thigh: 2.3, stifle: 1.4, hock: 0.72, cannon: 0.55,
+                             foot: .paw(length: 1.55, height: 0.42))
         $0.tricks = [.roar, .spin]; $0.napStyle = .chinDown; $0.paceBoost = 0.9
         $0.quirk = "Roars with its jaws wide open and chases its own tail. Naps lying down, chin on the ground."
     }
@@ -398,46 +398,4 @@ public extension Species {
     static let all: [Species] = [.cat, .dog, .corgi, .fox, .wolf, .bunny, .horse, .cheetah, .hamster, .penguin, .dino, .bird]
 
     static func named(_ id: String) -> Species { all.first { $0.id == id } ?? .cat }
-}
-
-/// Head profiles, drawn like an illustrator would: a closed outline in head-radius units with the
-/// skull at the origin, nose pointing +x. Traced as a smooth curve.
-public enum HeadShape {
-    private static func pts(_ p: [(CGFloat, CGFloat)]) -> [CGPoint] { p.map { CGPoint(x: $0.0, y: $0.1) } }
-
-    /// Round skull, short nose, soft cheeks.
-    public static let cat = pts([(-0.92, 0.15), (-0.7, 0.68), (-0.15, 0.96), (0.45, 0.84), (0.85, 0.5), (1.06, 0.2),
-                                 (1.17, -0.02), (1.08, -0.24), (0.9, -0.42), (0.62, -0.64), (0.2, -0.86),
-                                 (-0.35, -0.84), (-0.8, -0.46)])
-    /// German Shepherd: broad skull, a modest stop, a long wedge-shaped muzzle and a clean jaw.
-    public static let dog = pts([(-0.95, 0.15), (-0.7, 0.68), (-0.15, 0.92), (0.45, 0.82), (0.85, 0.58), (1.3, 0.46),
-                                 (1.8, 0.34), (2.12, 0.22), (2.24, 0.04), (2.14, -0.14), (1.86, -0.3), (1.42, -0.44),
-                                 (1.12, -0.58), (0.6, -0.8), (0.0, -0.9), (-0.5, -0.82), (-0.88, -0.45)])
-    /// Foxy wedge, shorter than a fox's.
-    public static let corgi = pts([(-0.92, 0.18), (-0.62, 0.72), (0.0, 0.92), (0.55, 0.76), (0.95, 0.44), (1.42, 0.24),
-                                   (1.62, 0.1), (1.6, -0.1), (1.32, -0.26), (0.95, -0.44), (0.5, -0.72), (-0.1, -0.86),
-                                   (-0.6, -0.74), (-0.9, -0.36)])
-    /// Long pointed muzzle and a ruff of cheek fur.
-    public static let fox = pts([(-0.9, 0.15), (-0.6, 0.66), (0.0, 0.86), (0.6, 0.68), (1.2, 0.32), (1.72, 0.1),
-                                 (1.95, 0.02), (1.99, -0.07), (1.82, -0.16), (1.3, -0.28), (0.85, -0.44), (0.45, -0.74),
-                                 (0.22, -1.02), (-0.12, -0.84), (-0.42, -1.06), (-0.7, -0.72), (-0.95, -0.3)])
-    /// Broad skull, little stop, long strong muzzle, blunt nose, a ruff under the jaw.
-    public static let wolf = pts([(-0.95, 0.18), (-0.68, 0.7), (-0.1, 0.9), (0.5, 0.78), (0.95, 0.54), (1.5, 0.42),
-                                  (2.05, 0.3), (2.3, 0.14), (2.33, -0.08), (2.16, -0.23), (1.8, -0.35), (1.35, -0.48),
-                                  (1.0, -0.66), (0.5, -0.9), (0.15, -1.1), (-0.25, -0.93), (-0.55, -1.1), (-0.85, -0.6)])
-    /// Round head, blunt nose.
-    public static let bunny = pts([(-0.92, 0.25), (-0.6, 0.78), (0.0, 0.96), (0.55, 0.8), (0.92, 0.46), (1.12, 0.12),
-                                   (1.15, -0.08), (1.02, -0.3), (0.78, -0.56), (0.3, -0.84), (-0.3, -0.86), (-0.8, -0.5)])
-    /// Horse: flat forehead, long straight nasal bone, soft muzzle with nostril and lips, a chin
-    /// groove, and a big round jowl sweeping up to the throatlatch.
-    public static let horse = pts([(-0.78, 0.42), (-0.2, 0.62), (0.6, 0.52), (1.4, 0.32), (2.1, 0.13), (2.55, -0.04),
-                                   (2.76, -0.28), (2.68, -0.54), (2.4, -0.68), (1.85, -0.62), (1.15, -0.7), (0.55, -0.96),
-                                   (-0.15, -1.0), (-0.62, -0.78), (-0.9, -0.3)])
-    /// Cheetah: small and round, flat forehead, short blunt muzzle, light jaw.
-    public static let cheetah = pts([(-0.9, 0.1), (-0.6, 0.52), (0.0, 0.68), (0.6, 0.6), (1.0, 0.38), (1.25, 0.12),
-                                     (1.3, -0.08), (1.16, -0.28), (0.88, -0.4), (0.55, -0.58), (0.1, -0.7), (-0.4, -0.66),
-                                     (-0.8, -0.35)])
-    /// All cheeks.
-    public static let hamster = pts([(-0.85, 0.3), (-0.45, 0.82), (0.15, 0.96), (0.62, 0.74), (0.95, 0.36), (1.08, 0.08),
-                                     (1.05, -0.15), (0.92, -0.35), (0.78, -0.7), (0.3, -1.0), (-0.25, -0.96), (-0.7, -0.6)])
 }

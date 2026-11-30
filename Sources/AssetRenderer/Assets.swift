@@ -23,8 +23,8 @@ enum Assets {
             let sprite = RunnerSprite(species: species)
             let y = CGFloat(rows - 1 - r) * cell.height
             bmp.text(species.name, at: CGPoint(x: 8, y: y + cell.height / 2), size: 15, weight: .semibold, color: .black)
-            let frames = zoom ? [sprite.run[0], sprite.run[3], sprite.run[6], sprite.run[9], sprite.nap[2]]
-                              : sprite.run + [sprite.turbo[3], sprite.nap[0], sprite.nap[6]]
+            let frames = zoom ? [sprite.run(at: 0), sprite.run(at: 0.25), sprite.run(at: 0.5), sprite.run(at: 0.75), sprite.nap(at: 2.0 / 12)]
+                              : sprite.run + [sprite.turbo(at: 0.25), sprite.nap(at: 0), sprite.nap(at: 0.5)]
             for (c, frame) in frames.enumerated() {
                 let rect = CGRect(x: 90 + CGFloat(c) * cell.width, y: y, width: cell.width, height: cell.height)
                 bmp.fill(.hex(c % 2 == 0 ? 0xF4F4F6 : 0xECECF0), rect)
@@ -47,7 +47,7 @@ enum Assets {
             for (c, f) in [3, 9].enumerated() {
                 let rect = CGRect(x: CGFloat(c) * cell.width, y: y, width: cell.width, height: cell.height)
                 bmp.fill(.hex(c == 0 ? 0xF6F6F8 : 0xEFEFF3), rect)
-                RunnerSprite.draw(sprite.run[f], in: bmp.ctx, rect: rect.insetBy(dx: 6, dy: 6), color: ink)
+                RunnerSprite.draw(sprite.run(at: Double(f) / 12), in: bmp.ctx, rect: rect.insetBy(dx: 6, dy: 6), color: ink)
             }
             bmp.text(species.name, at: CGPoint(x: 10, y: y + cell.height - 24), size: 16, weight: .semibold, color: .darkGray)
         }
@@ -80,6 +80,31 @@ enum Assets {
             bmp.text(s.name, at: CGPoint(x: 8, y: y + cell.height - 22), size: 15, weight: .semibold, color: .darkGray)
         }
         bmp.savePNG(url)
+    }
+
+    /// One big sheet per animal (`<id>.png`): standing, napping and ten moments of the stride, for
+    /// judging the drawing and the motion up close.
+    static func stripSheet(to dir: URL, only: [String]? = nil) {
+        let cols = 4, cw = 640, ch = cw * 18 / 31 + 8
+        for s in Species.all where only == nil || only!.contains(s.id) {
+            let frames = [RunnerRenderer.standing(s), RunnerRenderer.nap(s, t: 0.25)]
+                + (0..<10).map { RunnerRenderer.run(s, t: CGFloat($0) / 10) }
+            let rows = (frames.count + cols - 1) / cols
+            let box = frames.reduce(CGRect.null) { $0.union($1.bounds) }
+            let k = min((RunnerSprite.canvas.width - 1) / box.width, (RunnerSprite.canvas.height - 1) / box.height)
+            let fit = CGAffineTransform(translationX: 0.5 - box.minX * k, y: 0.5 - box.minY * k).scaledBy(x: k, y: k)
+            let bmp = Bitmap(cw * cols, ch * rows)
+            bmp.fill(.hex(0xFFFFFF))
+            for (i, f) in frames.enumerated() {
+                let rect = CGRect(x: (i % cols) * cw, y: (rows - 1 - i / cols) * ch, width: cw, height: ch)
+                bmp.fill(.hex(i % 2 == 0 ? 0xF6F6F8 : 0xEFEFF3), rect)
+                let px = CGFloat(cw) / RunnerSprite.canvas.width
+                bmp.fill(.hex(0xC8C8D0), CGRect(x: rect.minX, y: rect.minY + 0.5 * px - 1, width: rect.width, height: 1))
+                RunnerSprite.draw(f.transformed(fit), in: bmp.ctx, rect: CGRect(x: rect.minX, y: rect.minY, width: CGFloat(cw), height: RunnerSprite.canvas.height * px), color: ink)
+            }
+            bmp.text(s.name, at: CGPoint(x: 10, y: rows * ch - 24), size: 16, weight: .semibold, color: .darkGray)
+            bmp.savePNG(dir.appendingPathComponent("\(s.id).png"))
+        }
     }
 
     /// Every frame-based trick of every animal, five moments each.
@@ -116,9 +141,9 @@ enum Assets {
             bmp.text(species.name, at: CGPoint(x: 8, y: y + cell.height / 2 + 8), size: 15, weight: .semibold, color: .black)
             bmp.text(species.trick.rawValue, at: CGPoint(x: 8, y: y + cell.height / 2 - 12), size: 11, color: .darkGray)
             let n = RunnerSprite.trickFrameCount
-            let trick = sprite.trick.isEmpty ? [sprite.turbo[1], sprite.turbo[4], sprite.turbo[7], sprite.turbo[10], sprite.turbo[11]]
+            let trick = sprite.trick.isEmpty ? [1.0, 4, 7, 10, 11].map { sprite.turbo(at: $0 / 12) }
                 : [2, 6, 10, 13, 17].map { sprite.trick[$0 * n / 20] }
-            let frames = trick + [sprite.turbo[3], sprite.nap[4]]
+            let frames = trick + [sprite.turbo(at: 0.25), sprite.nap(at: 4.0 / 12)]
             for (c, frame) in frames.enumerated() {
                 let rect = CGRect(x: 90 + CGFloat(c) * cell.width, y: y, width: cell.width, height: cell.height)
                 bmp.fill(.hex(c >= 5 ? 0xE6F0FA : (c % 2 == 0 ? 0xF4F4F6 : 0xECECF0)), rect)
@@ -144,7 +169,7 @@ enum Assets {
                 tile.fill(bg)
                 for (c, f) in frames.enumerated() {
                     let rect = CGRect(x: c * cellW + 3, y: 2, width: Int(RunnerSprite.canvas.width * 2), height: px)
-                    let frame = f == 9 ? sprite.nap[2] : f == 6 && !sprite.trick.isEmpty ? sprite.trick[8] : sprite.run[f]
+                    let frame = f == 9 ? sprite.nap(at: 2.0 / 12) : f == 6 && !sprite.trick.isEmpty ? sprite.trick(at: 0.4)! : sprite.run(at: Double(f) / 12)
                     RunnerSprite.draw(frame, in: tile.ctx, rect: rect, color: ink)
                 }
                 let y = (Species.all.count - 1 - r) * (px + 4) * zoom
@@ -193,19 +218,99 @@ enum Assets {
         ctx.drawRadialGradient(glow, startCenter: CGPoint(x: tile.midX, y: tile.maxY), startRadius: 0,
                                endCenter: CGPoint(x: tile.midX, y: tile.maxY), endRadius: 620 * s, options: [])
 
-        // CPU meter along the bottom
-        let track = CGRect(x: tile.minX + 150 * s, y: tile.minY + 150 * s, width: 524 * s, height: 44 * s)
-        ctx.addPath(CGPath(roundedRect: track, cornerWidth: 22 * s, cornerHeight: 22 * s, transform: nil))
-        ctx.setFillColor(.hex(0xFFFFFF, 0.28)); ctx.fillPath()
-        let fill = CGRect(x: track.minX, y: track.minY, width: track.width * 0.72, height: track.height)
-        ctx.addPath(CGPath(roundedRect: fill, cornerWidth: 22 * s, cornerHeight: 22 * s, transform: nil))
-        ctx.setFillColor(.hex(0xFFFFFF, 0.95)); ctx.fillPath()
-
-        // The cat, mid-sprint with speed lines
-        let sprite = RunnerSprite(species: .cat)
-        let runner = CGRect(x: tile.minX + 40 * s, y: tile.minY + 222 * s, width: 744 * s, height: 432 * s)
-        RunnerSprite.draw(sprite.turbo[3], in: ctx, rect: runner, color: .hex(0xFFFFFF), faintAlpha: 0.55, accentAlpha: 0.85)
+        // A cat in full flight, drawn for the icon (the runner rig is built for 18 pt): one
+        // smooth outline, far legs in a pale tint behind, its shadow on the ground below.
+        let tilt: CGFloat = 0.1, small = size < 48
+        let k = (small ? 7.8 : 6.5) * s
+        let centre = CGPoint(x: tile.midX - 4 * s, y: tile.midY + 10 * s)
+        func P(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            // Design space: 100 wide, y down, centred on (50, 22); turned nose-up a touch.
+            let dx = x - 50, dy = 22 - y
+            return CGPoint(x: centre.x + (dx * cos(tilt) - dy * sin(tilt)) * k, y: centre.y + (dx * sin(tilt) + dy * cos(tilt)) * k)
+        }
+        func outline(_ pts: [(CGFloat, CGFloat, Bool)]) -> CGPath { smoothOutline(pts.map { (P($0.0, $0.1), $0.2) }) }
+        // A soft shadow on the ground below: the cat is in mid-air.
+        if !small {
+            let g = P(50, 50)
+            let glow = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB),
+                                  colors: [CGColor.hex(0x8A1C2E, 0.28), CGColor.hex(0x8A1C2E, 0)] as CFArray, locations: [0, 1])!
+            ctx.saveGState()
+            ctx.translateBy(x: g.x, y: g.y)
+            ctx.scaleBy(x: 1, y: 0.13)
+            ctx.drawRadialGradient(glow, startCenter: .zero, startRadius: 0, endCenter: .zero, endRadius: 300 * s, options: [])
+            ctx.restoreGState()
+        }
+        ctx.saveGState()
+        ctx.setShadow(offset: CGSize(width: 0, height: -16 * s), blur: 34 * s, color: .hex(0x8A1C2E, 0.38))
+        ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+        ctx.setFillColor(.hex(0xFFE3D6))
+        ctx.addPath(outline(iconFarFront)); ctx.addPath(outline(iconFarHind)); ctx.fillPath()
+        ctx.setFillColor(.hex(0xFFFFFF))
+        ctx.addPath(outline(iconCat)); ctx.fillPath()
+        ctx.endTransparencyLayer()
         ctx.restoreGState()
+        // Eye.
+        let eye = P(85.6, 12.0)
+        ctx.addPath(CGPath(ellipseIn: CGRect(x: eye.x - 1.35 * k, y: eye.y - 1.35 * k, width: 2.7 * k, height: 2.7 * k), transform: nil))
+        ctx.setFillColor(.hex(0x7A1A2C)); ctx.fillPath()
+        ctx.restoreGState()
+    }
+
+    // The icon's cat (design space 100 wide, y down): nose, chin, the near foreleg reaching out,
+    // a deep chest and tucked waist, the near hind leg driving back off a muscled haunch, the
+    // tail sweeping up and tapering to a rounded tip, the back, two pricked ears.
+    static let iconCat: [(CGFloat, CGFloat, Bool)] = [
+        (92.0, 14.2, false), (89.8, 17.2, false), (85.6, 19.4, false), (80.6, 20.8, false), (79.4, 25.4, false),
+        (84.2, 29.2, false), (90.4, 31.4, false), (96.8, 32.6, false), (99.6, 34.6, false), (96.6, 36.4, false),
+        (89.6, 35.6, false), (81.6, 34.8, false), (73.8, 34.0, false), (67.6, 32.6, false), (59.6, 30.6, false),
+        (50.0, 28.8, false), (41.0, 30.2, false), (32.6, 33.0, false), (25.0, 34.6, false), (17.2, 36.6, false),
+        (10.0, 35.6, false), (3.6, 34.6, false), (1.6, 32.8, false), (4.4, 31.6, false), (9.2, 32.2, false),
+        (15.0, 32.4, false), (18.6, 28.6, false), (20.4, 24.6, false), (22.4, 21.4, false), (24.4, 20.2, false),
+        (17.8, 17.7, false), (11.7, 14.2, false), (6.7, 9.8, false), (3.3, 5.4, false), (3.5, 3.8, false),
+        (5.1, 4.0, false), (8.5, 8.0, false), (13.3, 11.6, false), (19.2, 14.5, false), (25.6, 16.4, false),
+        (31.0, 16.8, false), (40.0, 15.6, false), (52.0, 16.2, false), (64.0, 15.0, false), (72.6, 12.4, false),
+        (75.8, 9.0, false), (75.6, 0.6, true), (80.6, 6.4, false), (84.2, 0.8, true), (87.0, 8.0, false),
+        (89.2, 9.8, false), (91.2, 11.8, false),
+    ]
+    static let iconFarFront: [(CGFloat, CGFloat, Bool)] = [
+        (70.0, 31.0, false), (79.0, 36.5, false), (86.0, 40.2, false), (91.0, 41.6, false), (93.6, 43.4, false),
+        (90.6, 44.6, false), (83.4, 42.6, false), (75.0, 38.4, false), (66.0, 33.8, false),
+    ]
+    static let iconFarHind: [(CGFloat, CGFloat, Bool)] = [
+        (33.0, 32.0, false), (26.0, 35.6, false), (18.6, 39.0, false), (11.0, 40.6, false), (5.6, 40.6, false),
+        (4.2, 42.2, false), (7.0, 43.4, false), (14.0, 43.0, false), (22.4, 40.6, false), (30.4, 36.8, false),
+        (36.0, 33.6, false),
+    ]
+
+    /// A closed Catmull-Rom outline; points flagged `true` stay sharp.
+    static func smoothOutline(_ pts: [(CGPoint, Bool)]) -> CGPath {
+        let n = pts.count, path = CGMutablePath()
+        path.move(to: pts[0].0)
+        for i in 0..<n {
+            let p0 = pts[(i - 1 + n) % n].0, p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n].0
+            let k1: CGFloat = p1.1 ? 0 : 1.0 / 6, k2: CGFloat = p2.1 ? 0 : 1.0 / 6
+            path.addCurve(to: p2.0,
+                          control1: CGPoint(x: p1.0.x + (p2.0.x - p0.x) * k1, y: p1.0.y + (p2.0.y - p0.y) * k1),
+                          control2: CGPoint(x: p2.0.x - (p3.x - p1.0.x) * k2, y: p2.0.y - (p3.y - p1.0.y) * k2))
+        }
+        path.closeSubpath()
+        return path
+    }
+
+    /// The app icon at full size next to the sizes it is really seen at.
+    static func iconPreview(to url: URL) {
+        let sizes: [Int] = [1024, 256, 128, 64, 32, 16]
+        let w = sizes.reduce(0) { $0 + $1 + 24 } + 24, h = 1024 + 48
+        let bmp = Bitmap(w, h)
+        bmp.ctx.setFillColor(.hex(0xE9E9EE)); bmp.ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+        var x = 24
+        for px in sizes {
+            let tile = Bitmap(px, px)
+            drawIcon(tile.ctx, size: CGFloat(px))
+            bmp.ctx.draw(tile.image(), in: CGRect(x: x, y: h - 24 - px, width: px, height: px))
+            x += px + 24
+        }
+        bmp.savePNG(url)
     }
 
     static func appIcon(resources: URL, docs: URL) {
@@ -245,7 +350,7 @@ enum Assets {
         bmp.fill(.hex(0xFFFFFF, 0.07), CGRect(x: 0, y: 640 - barH, width: 1280, height: barH))
         bmp.fill(.hex(0xFFFFFF, 0.12), CGRect(x: 0, y: 640 - barH, width: 1280, height: 1))
         let cat = RunnerSprite(species: .cat)
-        RunnerSprite.draw(cat.run[4], in: ctx, rect: CGRect(x: 900, y: 640 - barH + 9, width: 80, height: 46), color: .hex(0xFFFFFF))
+        RunnerSprite.draw(cat.run(at: 4.0 / 12), in: ctx, rect: CGRect(x: 900, y: 640 - barH + 9, width: 80, height: 46), color: .hex(0xFFFFFF))
         bmp.text("42%", at: CGPoint(x: 986, y: 640 - barH + 22), size: 26, weight: .medium, color: .white, mono: true)
         bmp.text("Sun 9:41", at: CGPoint(x: 1250, y: 640 - barH + 22), size: 26, weight: .medium, color: .white, align: .right)
 
@@ -267,7 +372,7 @@ enum Assets {
             let sprite = RunnerSprite(species: s)
             let rect = CGRect(x: 60 + CGFloat(i) * w, y: ground - 2, width: w, height: w * RunnerSprite.canvas.height / RunnerSprite.canvas.width)
             let color: CGColor = s.id == Species.cat.id ? coral : .hex(0xFFFFFF, 0.92)
-            RunnerSprite.draw(sprite.run[f], in: ctx, rect: rect, color: color, faintAlpha: 0.4)
+            RunnerSprite.draw(sprite.run(at: Double(f) / 12), in: ctx, rect: rect, color: color, faintAlpha: 0.4)
         }
         bmp.text("Free & open source     \(Species.all.count) animals with quirks     CPU · GPU · Memory · Battery · Thermals", at: CGPoint(x: 640, y: 40),
                  size: 22, weight: .semibold, color: NSColor(white: 1, alpha: 0.6), align: .center)

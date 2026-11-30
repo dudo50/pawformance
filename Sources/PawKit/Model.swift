@@ -43,7 +43,7 @@ public enum EnergyMode: String, CaseIterable, Identifiable, Sendable {
     public var maxFPS: Double {
         switch self {
         case .saver: return 10
-        case .balanced: return 20
+        case .balanced: return 24
         case .smooth: return 30
         }
     }

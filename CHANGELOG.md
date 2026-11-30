@@ -4,6 +4,15 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+### Changed
+- 🎨 **Runner set 2.0: the whole pack redrawn on one articulated rig.** Every animal is posed from scratch each frame: four-segment legs, a spine that flexes, a neck that joins body and head, and tails, ears and manes with follow-through. Each animal has its own look: a slim cat with whiskers and a J-curved tail; a German Shepherd with tall ears and a dark saddle; a long, low corgi with a fluffy plume; a small, low fox with big ears, a needle snout and a huge brush; a long-legged wolf with a heavy ruff, running with its head low; a long-eared rabbit; a horse with a flowing mane and tail; a cheetah with spots and tear marks; a hamster in its own wheel; a penguin with a white belly; a T. rex whose jaws open wider the harder your Mac works; a fork-tailed swallow.
+- 🏃 **Real gaits.** Cats, dogs, foxes, wolves and the cheetah gallop with a flexing spine, the horse gallops, the rabbit hops, the hamster scurries in a wheel that turns with it, the penguin waddles, the T. rex runs on planted feet and the swallow beats its wings. Higher load means longer strides as well as faster ones; turbo is a full stretch with speed lines sliding past.
+- 🌗 **Depth that reads at 18 points.** The far legs and ear are drawn at 42%, markings (the dog's saddle, the cheetah's spots, the penguin's belly, the rabbit's inner ears) at 40%, and eyes are cut out, so the menu bar image tints correctly in light and dark mode.
+- 😴 **New naps for everyone, breathing with eyes closed:** a cat loaf with its tail wrapped round, a dog with its chin on its paws, a corgi sploot, a fox and a wolf curled under their tails, a cheetah sphinx, a rabbit loaf with its ears laid back, a horse dozing on its feet with a hind hoof cocked, a hamster curled up in its wheel, a penguin asleep standing up, a T. rex lying down and a fluffed-up swallow.
+- 🎪 **Every trick on the new drawings**, with the same timing: stretches, leaps, play bows (with a panting tongue), spins, the fox's pounce, the wolf's howl, the rabbit's binky and periscope, the horse's rear and buck, the hamster's loop around the wheel and stuffed cheeks, the penguin's toboggan and flap, the T. rex's roar and the swallow's barrel roll and swoop.
+- 🐱 **New app icon:** a cat leaping at full stretch.
+- 🎞️ **Smoother animation:** 24 frames per stride (was 12), 24 per breath while napping and 32 per trick, and the Balanced energy mode now runs at up to 24 fps.
+
 ## [1.7.0] - 2026-11-29
 
 ### Changed
