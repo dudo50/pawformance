@@ -4,6 +4,8 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-11-30
+
 ### Changed
 - 🎨 **Runner set 2.0: the whole pack redrawn on one articulated rig.** Every animal is posed from scratch each frame: four-segment legs, a spine that flexes, a neck that joins body and head, and tails, ears and manes with follow-through. Each animal has its own look: a slim cat with whiskers and a J-curved tail; a German Shepherd with tall ears and a dark saddle; a long, low corgi with a fluffy plume; a small, low fox with big ears, a needle snout and a huge brush; a long-legged wolf with a heavy ruff, running with its head low; a long-eared rabbit; a horse with a flowing mane and tail; a cheetah with spots and tear marks; a hamster in its own wheel; a penguin with a white belly; a T. rex whose jaws open wider the harder your Mac works; a fork-tailed swallow.
 - 🏃 **Real gaits.** Cats, dogs, foxes, wolves and the cheetah gallop with a flexing spine, the horse gallops, the rabbit hops, the hamster scurries in a wheel that turns with it, the penguin waddles, the T. rex runs on planted feet and the swallow beats its wings. Higher load means longer strides as well as faster ones; turbo is a full stretch with speed lines sliding past.
@@ -113,7 +115,8 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 - Low Power Mode, Reduce Motion and display-sleep awareness. About 1% CPU at full sprint.
 - Universal binary (Apple silicon + Intel), macOS 13+.
 
-[Unreleased]: https://github.com/dudo50/pawformance/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/dudo50/pawformance/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/dudo50/pawformance/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/dudo50/pawformance/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/dudo50/pawformance/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/dudo50/pawformance/compare/v1.4.0...v1.5.0
