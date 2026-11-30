@@ -266,10 +266,13 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
             if button.imagePosition != .imageOnly { button.imagePosition = .imageOnly }
         }
         let gpu = s.gpu.map { " · GPU \(Format.percent($0))" } ?? ""
-        let disk = s.storageTotal > 0 ? " · Storage \(Format.percent(s.storage)) used" : ""
-        let battery = s.battery.map { " · Battery \(Format.percent($0.charge)) (health \(Format.percent($0.health)))" } ?? ""
+        let memory = String(localized: "Memory \(Format.percent(s.memory))")
+        let disk = s.storageTotal > 0 ? " · " + String(localized: "Storage \(Format.percent(s.storage)) used") : ""
+        let battery = s.battery.map {
+            " · " + String(localized: "Battery \(Format.percent($0.charge)) (health \(Format.percent($0.health)))")
+        } ?? ""
         let temp = s.thermals?.cpu.map { String(format: " · CPU %.0f °C", $0) } ?? ""
-        let tip = "\(settings.species.name) · CPU \(Format.percent(s.cpu))\(gpu) · Memory \(Format.percent(s.memory)) · ↓\(Format.rate(s.netDown)) ↑\(Format.rate(s.netUp))\(disk)\(battery)\(temp)"
+        let tip = "\(settings.species.name) · CPU \(Format.percent(s.cpu))\(gpu) · \(memory) · ↓\(Format.rate(s.netDown)) ↑\(Format.rate(s.netUp))\(disk)\(battery)\(temp)"
         if button.toolTip != tip { button.toolTip = tip }
         button.setAccessibilityLabel("Pawformance, \(settings.metric.title) \(s.label(settings.metric))")
         positionRunner()
@@ -444,7 +447,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
             menu.addItem(item)
         }
         menu.addItem(.separator())
-        let follows = NSMenuItem(title: "Speed Follows", action: nil, keyEquivalent: "")
+        let follows = NSMenuItem(title: String(localized: "Speed Follows"), action: nil, keyEquivalent: "")
         let sub = NSMenu()
         for m in Metric.allCases {
             let item = NSMenuItem(title: m.title, action: #selector(pickMetric(_:)), keyEquivalent: "")
@@ -457,40 +460,50 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         menu.addItem(follows)
         let snap = monitor.snapshot
         if snap.storageTotal > 0 {
-            let info = NSMenuItem(title: "\(snap.storageName): \(Format.storage(snap.storageUsed)) of \(Format.storage(snap.storageTotal)) used (\(Format.storage(snap.storageFree)) free)",
-                                  action: nil, keyEquivalent: "")
-            info.image = NSImage(systemSymbolName: "internaldrive", accessibilityDescription: "Storage")
+            let title = String(localized: "\(snap.storageName): \(Format.storage(snap.storageUsed)) of \(Format.storage(snap.storageTotal)) used (\(Format.storage(snap.storageFree)) free)")
+            let info = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            info.image = NSImage(systemSymbolName: "internaldrive", accessibilityDescription: String(localized: "Storage"))
             info.isEnabled = false
             menu.addItem(info)
         }
         if let b = snap.battery {
-            let info = NSMenuItem(title: "Battery: \(Format.percent(b.charge)) · Health \(Format.percent(b.health)) (\(b.condition)) · \(b.cycleCount) cycles",
-                                  action: nil, keyEquivalent: "")
-            info.image = NSImage(systemSymbolName: b.isCharging ? "battery.100.bolt" : "battery.75", accessibilityDescription: "Battery")
+            let cycles = String(localized: "\(b.cycleCount) cycles")
+            let condition = BatteryCard.conditionText(b.condition)
+            let title = String(localized: "Battery: \(Format.percent(b.charge)) · Health \(Format.percent(b.health)) (\(condition)) · \(cycles)")
+            let info = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            info.image = NSImage(systemSymbolName: b.isCharging ? "battery.100.bolt" : "battery.75",
+                                 accessibilityDescription: String(localized: "Battery"))
             info.isEnabled = false
             menu.addItem(info)
         }
         if let t = snap.thermals, let cpu = t.cpu {
-            var title = String(format: "Thermals: CPU %.0f °C", cpu)
+            var title = String(localized: "Thermals: CPU \(String(format: "%.0f °C", cpu))")
             if let g = t.gpu { title += String(format: " · GPU %.0f °C", g) }
-            if let fan = t.fans.first { title += fan < 50 ? " · Fan off" : " · Fan \(fan.formatted()) rpm" }
+            if let fan = t.fans.first {
+                title += " · " + (fan < 50 ? String(localized: "Fan off") : String(localized: "Fan \(String(localized: "\(fan.formatted()) rpm"))"))
+            }
             let info = NSMenuItem(title: title, action: nil, keyEquivalent: "")
-            info.image = NSImage(systemSymbolName: "thermometer.medium", accessibilityDescription: "Thermals")
+            info.image = NSImage(systemSymbolName: "thermometer.medium", accessibilityDescription: String(localized: "Thermals"))
             info.isEnabled = false
             menu.addItem(info)
         }
-        let label = NSMenuItem(title: "Show Value", action: #selector(toggleLabel), keyEquivalent: "")
+        let label = NSMenuItem(title: String(localized: "Show Value"), action: #selector(toggleLabel), keyEquivalent: "")
         label.target = self
         label.state = settings.showLabel ? .on : .off
         menu.addItem(label)
         menu.addItem(.separator())
-        let trick = NSMenuItem(title: "Do a Trick!", action: #selector(doTrick), keyEquivalent: "t")
+        let trick = NSMenuItem(title: String(localized: "Do a Trick!"), action: #selector(doTrick), keyEquivalent: "t")
         trick.target = self
         menu.addItem(trick)
-        let am = NSMenuItem(title: "Open Activity Monitor", action: #selector(activityMonitor), keyEquivalent: "")
+        let am = NSMenuItem(title: String(localized: "Open Activity Monitor"), action: #selector(activityMonitor), keyEquivalent: "")
         am.target = self
         menu.addItem(am)
-        menu.addItem(NSMenuItem(title: "Quit Pawformance", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        if Updater.shared.isAvailable {
+            let update = NSMenuItem(title: String(localized: "Check for Updates…"), action: #selector(checkForUpdates), keyEquivalent: "")
+            update.target = self
+            menu.addItem(update)
+        }
+        menu.addItem(NSMenuItem(title: String(localized: "Quit Pawformance"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
 
         statusItem.menu = menu
         statusItem.button?.performClick(nil)
@@ -514,6 +527,8 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     }
 
     @objc private func activityMonitor() { Self.openActivityMonitor() }
+
+    @objc private func checkForUpdates() { Updater.shared.checkForUpdates() }
 
     static func openActivityMonitor() {
         if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.ActivityMonitor") {

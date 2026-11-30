@@ -10,6 +10,7 @@ name: Release
 #   NOTARY_KEY_ID, NOTARY_ISSUER  that key's ID and issuer ID
 #   (or APPLE_ID + APPLE_APP_PASSWORD, an app-specific password, instead of the API key)
 #   TAP_GITHUB_TOKEN            optional: fine-grained token with write access to dudo50/homebrew-tap
+#   SPARKLE_PRIVATE_KEY         the EdDSA key that signs in-app updates (./scripts/set-sparkle-key.sh)
 # Without a certificate the app is ad-hoc signed and macOS will refuse to open it until the user
 # approves it in Privacy & Security.
 on:
@@ -38,6 +39,7 @@ jobs:
       APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID || 'FXXAHXZ4H8' }}
       TAP_GITHUB_TOKEN: ${{ secrets.TAP_GITHUB_TOKEN }}
+      SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
@@ -137,13 +139,30 @@ jobs:
           } >> notes.md
           cat notes.md
 
+      - name: Sparkle update feed
+        # The app checks releases/latest/download/appcast.xml, so every release carries a feed
+        # describing itself, signed with the same EdDSA key whose public half is in the app.
+        if: env.SPARKLE_PRIVATE_KEY != '' && env.SIGN_IDENTITY != ''
+        run: |
+          SIGN_UPDATE="$(find .build/artifacts -type f -name sign_update -path '*Sparkle*' | head -1)"
+          [ -x "$SIGN_UPDATE" ] || { echo "::error::Sparkle's sign_update wasn't found"; exit 1; }
+          /usr/libexec/PlistBuddy -c "Print SUPublicEDKey" dist/Pawformance.app/Contents/Info.plist >/dev/null \
+            || { echo "::error::The app has no SUPublicEDKey, so it couldn't verify this update"; exit 1; }
+          SIGNATURE="$(printf '%s' "$SPARKLE_PRIVATE_KEY" | "$SIGN_UPDATE" --ed-key-file - dist/Pawformance.zip)"
+          BUILD="$(/usr/libexec/PlistBuddy -c "Print CFBundleVersion" dist/Pawformance.app/Contents/Info.plist)"
+          python3 scripts/make-appcast.py --version "$VERSION" --build "$BUILD" --signature "$SIGNATURE" \
+            --changelog CHANGELOG.md > dist/appcast.xml
+          xmllint --noout dist/appcast.xml
+          cat dist/appcast.xml
+
       - name: Publish GitHub release
         run: |
+          FILES=(dist/Pawformance.dmg dist/Pawformance.zip dist/SHA256SUMS.txt)
+          [ -f dist/appcast.xml ] && FILES+=(dist/appcast.xml)
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/Pawformance.dmg dist/Pawformance.zip dist/SHA256SUMS.txt --clobber
+            gh release upload "$TAG" "${FILES[@]}" --clobber
           else
-            gh release create "$TAG" dist/Pawformance.dmg dist/Pawformance.zip dist/SHA256SUMS.txt \
-              --title "Pawformance $VERSION" --notes-file notes.md
+            gh release create "$TAG" "${FILES[@]}" --title "Pawformance $VERSION" --notes-file notes.md
           fi
 
       - name: Update Homebrew tap

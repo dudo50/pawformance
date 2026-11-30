@@ -50,6 +50,24 @@ with its private key, asks for the `.p12` password without showing it, and store
 `NOTARY_ISSUER` in the repository's Actions secrets. You can delete the downloaded files afterwards
 (keep the backups from step 1).
 
+### 4. The Sparkle update key
+
+Pawformance updates itself with [Sparkle](https://sparkle-project.org). Each release carries an
+`appcast.xml` describing it, and the app reads
+`https://github.com/dudo50/pawformance/releases/latest/download/appcast.xml` once a day. Updates
+are signed with an EdDSA key whose public half is built into the app, so set it up once:
+
+```bash
+./scripts/set-sparkle-key.sh
+```
+
+It creates the key in your login keychain (macOS asks you to allow that), stores the private key as
+the `SPARKLE_PRIVATE_KEY` secret and writes the public key to `Resources/sparkle-public-key.txt`.
+Commit that file. Back up the private key as the script describes: if it's lost, installed copies
+can't verify new updates.
+
+The Mac App Store build leaves Sparkle out entirely (see `Package.swift`).
+
 ## Cutting a release
 
 1. In `CHANGELOG.md`, turn `## [Unreleased]` into `## [X.Y.Z] - date` and update the compare
@@ -58,7 +76,8 @@ with its private key, asks for the `.p12` password without showing it, and store
 3. Commit (`Release X.Y.Z`), push `main`, then `git tag -a vX.Y.Z -m "Pawformance X.Y.Z"` and
    `git push origin vX.Y.Z`.
 4. Watch the **Release** workflow. It fails loudly if signing or notarization fails, and prints
-   Apple's notarization log.
+   Apple's notarization log. With `SPARKLE_PRIVATE_KEY` set, it also signs the `.zip` for Sparkle
+   and uploads `appcast.xml`, which is what installed copies update from.
 5. Update `Casks/pawformance.rb` in [dudo50/homebrew-tap](https://github.com/dudo50/homebrew-tap)
    with the new version and the `.dmg`'s SHA-256 (from `SHA256SUMS.txt`), unless the
    `TAP_GITHUB_TOKEN` secret is set, in which case the workflow does it.

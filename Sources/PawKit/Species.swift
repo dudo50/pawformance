@@ -138,7 +138,7 @@ public extension Species {
 
     /// A domestic shorthair: small round head, upright ears set wide, a long supple body and a long
     /// tail carried out behind.
-    static let cat = Species(id: "cat", name: "Cat", emoji: "🐈", blurb: "The classic. Sprints, naps, judges you.") {
+    static let cat = Species(id: "cat", name: String(localized: "Cat"), emoji: "🐈", blurb: String(localized: "The classic. Sprints, naps, judges you.")) {
         $0.look = Look(
             length: 7.4,
             front: .front([2.1, 2.3, 0.75], upper: 0.6, elbow: 0.52, wrist: 0.3, pastern: 0.26,
@@ -164,7 +164,7 @@ public extension Species {
 
     /// A German Shepherd: big upright ears, a long wedge muzzle, a sloping topline, deep chest,
     /// angulated hind legs and a bushy tail carried low.
-    static let dog = Species(id: "dog", name: "Dog", emoji: "🐕", blurb: "A loyal German Shepherd: ears up, tail out, all heart.") {
+    static let dog = Species(id: "dog", name: String(localized: "Dog"), emoji: "🐕", blurb: String(localized: "A loyal German Shepherd: ears up, tail out, all heart.")) {
         $0.look = Look(
             length: 7.6,
             front: .front([2.7, 3.0, 1.1], upper: 0.8, elbow: 0.68, wrist: 0.38, pastern: 0.32,
@@ -190,7 +190,7 @@ public extension Species {
 
     /// A Pembroke Welsh Corgi: long, low and deep-chested on short sturdy legs, a foxy head with big
     /// upright ears, a fluffy chest and rump and just a stub of a tail.
-    static let corgi = Species(id: "corgi", name: "Corgi", emoji: "🐶", blurb: "Tiny legs. Maximum effort.") {
+    static let corgi = Species(id: "corgi", name: String(localized: "Corgi"), emoji: "🐶", blurb: String(localized: "Tiny legs. Maximum effort.")) {
         $0.look = Look(
             length: 6.4,
             front: .front([1.6, 1.3, 0.55], upper: 0.62, elbow: 0.6, wrist: 0.42, pastern: 0.38,
@@ -214,7 +214,7 @@ public extension Species {
     }
 
     /// A red fox: slender and long-legged, a narrow pointed muzzle, tall ears and a huge brush.
-    static let fox = Species(id: "fox", name: "Fox", emoji: "🦊", blurb: "Quick, brown, and very fluffy.") {
+    static let fox = Species(id: "fox", name: String(localized: "Fox"), emoji: "🦊", blurb: String(localized: "Quick, brown, and very fluffy.")) {
         $0.look = Look(
             length: 5.4,
             front: .front([2.0, 2.4, 0.9], upper: 0.6, elbow: 0.48, wrist: 0.26, pastern: 0.22,
@@ -240,7 +240,7 @@ public extension Species {
 
     /// A grey wolf: long legs, a deep narrow chest, a thick ruff round the neck, a broad head with
     /// a long strong muzzle, and a bushy tail carried low.
-    static let wolf = Species(id: "wolf", name: "Wolf", emoji: "🐺", blurb: "Leader of the pack.") {
+    static let wolf = Species(id: "wolf", name: String(localized: "Wolf"), emoji: "🐺", blurb: String(localized: "Leader of the pack.")) {
         $0.look = Look(
             length: 7.8,
             front: .front([2.9, 3.3, 1.15], upper: 0.85, elbow: 0.72, wrist: 0.42, pastern: 0.35,
@@ -266,7 +266,7 @@ public extension Species {
     }
 
     /// A rabbit: a round body over big haunches, long ears, long hind feet and a cotton tail.
-    static let bunny = Species(id: "bunny", name: "Bunny", emoji: "🐇", blurb: "Hops harder the more you compile.") {
+    static let bunny = Species(id: "bunny", name: String(localized: "Bunny"), emoji: "🐇", blurb: String(localized: "Hops harder the more you compile.")) {
         $0.gait = .hop
         $0.crouch = 0.62
         $0.look = Look(
@@ -294,7 +294,7 @@ public extension Species {
 
     /// A Thoroughbred: a deep barrel on long, clean legs with knees, hocks and hooves, a long arched
     /// neck with a mane, and a long head carried low.
-    static let horse = Species(id: "horse", name: "Horse", emoji: "🐎", blurb: "Full gallop when the fans spin up.") {
+    static let horse = Species(id: "horse", name: String(localized: "Horse"), emoji: "🐎", blurb: String(localized: "Full gallop when the fans spin up.")) {
         $0.look = Look(
             length: 13.5,
             front: .front([3.5, 4.2, 3.4], upper: 1.6, elbow: 1.35, wrist: 0.62, pastern: 0.47,
@@ -322,7 +322,7 @@ public extension Species {
 
     /// Built for speed: a small rounded head, a very deep chest, a wasp waist, long slender legs and
     /// a long tail that curls up at the tip.
-    static let cheetah = Species(id: "cheetah", name: "Cheetah", emoji: "🐆", blurb: "For when your CPU hits 100%.") {
+    static let cheetah = Species(id: "cheetah", name: String(localized: "Cheetah"), emoji: "🐆", blurb: String(localized: "For when your CPU hits 100%.")) {
         $0.look = Look(
             length: 6.6,
             front: .front([2.2, 3.0, 1.0], upper: 0.65, elbow: 0.55, wrist: 0.29, pastern: 0.25,
@@ -347,7 +347,7 @@ public extension Species {
     }
 
     /// A Syrian hamster: a round body, a round head with full cheeks, tiny legs. Lives in its wheel.
-    static let hamster = Species(id: "hamster", name: "Hamster", emoji: "🐹", blurb: "A wheel-certified athlete.") {
+    static let hamster = Species(id: "hamster", name: String(localized: "Hamster"), emoji: "🐹", blurb: String(localized: "A wheel-certified athlete.")) {
         $0.gait = .trot
         $0.look = Look(
             length: 3.2,
@@ -372,14 +372,14 @@ public extension Species {
     }
 
     /// An emperor-style penguin: upright, white-fronted, waddling with its flippers out.
-    static let penguin = Species(id: "penguin", name: "Penguin", emoji: "🐧", blurb: "Waddles with purpose.") {
+    static let penguin = Species(id: "penguin", name: String(localized: "Penguin"), emoji: "🐧", blurb: String(localized: "Waddles with purpose.")) {
         $0.gait = .waddle
         $0.tricks = [.toboggan, .flap]; $0.napStyle = .standing; $0.paceBoost = 1.1
         $0.quirk = "Flops onto its belly and toboggans, flaps its flippers. Sleeps standing up, beak tucked in."
     }
 
     /// A T. rex: a body balanced over the hips by a long tail, a huge head, tiny arms.
-    static let dino = Species(id: "dino", name: "Dinosaur", emoji: "🦖", blurb: "A T. rex, tiny arms and all.") {
+    static let dino = Species(id: "dino", name: String(localized: "Dinosaur"), emoji: "🦖", blurb: String(localized: "A T. rex, tiny arms and all.")) {
         $0.gait = .stride
         $0.look.hind = .hind([3.9, 4.1, 2.4], thigh: 2.3, stifle: 1.4, hock: 0.72, cannon: 0.55,
                              foot: .paw(length: 1.55, height: 0.42))
@@ -388,7 +388,7 @@ public extension Species {
     }
 
     /// A barn swallow on the wing: long scythe wings and a forked tail. Lands to nap.
-    static let bird = Species(id: "bird", name: "Bird", emoji: "🐦", blurb: "A swallow on the wing.") {
+    static let bird = Species(id: "bird", name: String(localized: "Bird"), emoji: "🐦", blurb: String(localized: "A swallow on the wing.")) {
         $0.gait = .flight
         $0.tricks = [.barrelRoll, .swoop]; $0.napStyle = .loaf; $0.paceBoost = 1.2
         $0.quirk = "Loops the loop and dives. Lands for a nap, head sunk into its feathers."

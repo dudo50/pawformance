@@ -80,11 +80,31 @@ Need a new gait (a kangaroo hop, a snake slither) or a new body plan? That's a s
 
 Keep the drawing simple: every animal is one solid silhouette, and at 18 points tall fine detail (fur tufts, spots, face lines) only reads as noise. Get the proportions right instead: body length against height, chest depth, leg length and head size are what make an animal read as itself.
 
+## Translations
+
+Pawformance speaks English, German, French, Spanish, Italian, Brazilian Portuguese, Dutch, Polish,
+Czech, Slovak, Turkish, Russian, Ukrainian, Japanese, Korean and Chinese (Simplified and
+Traditional). Every string lives in one String Catalog, `Resources/Localizable.xcstrings`.
+
+- **Fix or improve a translation:** open the catalog in Xcode (or any text editor: it's JSON), change
+  the text and open a pull request. Keep placeholders like `%@` and `%lld` as they are.
+- **Add a language:** in Xcode, open the catalog and click **+** to add the language, then fill in
+  every string. Plurals (`%lld cores`) can vary by number: use **Vary by Plural**.
+- **Changed some UI text in the code?** Run `./scripts/update-strings.sh` (needs Xcode) to add the
+  new strings to the catalog for translators. User-facing text goes through `String(localized:)`,
+  or is a `LocalizedStringKey` literal in SwiftUI.
+
+The build compiles the catalog into the app with `scripts/compile-strings.py`, so building still
+needs only the Command Line Tools. To see the app in another language, run it with
+`-AppleLanguages '(de)'`, for example
+`dist/Pawformance.app/Contents/MacOS/Pawformance -AppleLanguages '(de)'`.
+
 ## Guidelines
 
 - **Keep it light.** Pawformance must stay at about 1% CPU. Don't add per-frame drawing, layout or allocations on the hot path in `StatusItemController.tick()`.
 - **Original art only.** Animals are drawn procedurally. Please don't contribute sprites copied from other apps or games.
-- **No tracking, no network calls.**
+- **No tracking, no network calls** (apart from Sparkle's update check).
+- **Localize new text** with `String(localized:)` and run `./scripts/update-strings.sh` (see Translations).
 - Match the existing style (Swift API Design Guidelines, 4-space indent) and keep pull requests focused.
 - Use clear commit messages, for example `Add otter runner` or `Fix nap pose clipping for hamster`.
 

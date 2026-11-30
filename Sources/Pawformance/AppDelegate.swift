@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         monitor.start()
         controller = StatusItemController(settings: settings, monitor: monitor)
+        _ = Updater.shared // starts Sparkle's daily update checks (GitHub/Homebrew build only)
     }
 
     func applicationWillTerminate(_ notification: Notification) {

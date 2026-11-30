@@ -53,7 +53,8 @@ Pawformance is a **macOS menu bar app that shows your CPU usage as a running ani
 - **About 1% CPU** and under 20 MB of memory. Honors Low Power Mode and Reduce Motion, and rests while the display sleeps.
 - **Vector-drawn**, sharp on any display and in light or dark menu bars.
 - **Right-click** to switch animals or metrics, change direction, or launch at login.
-- **No network requests**, no analytics, no accounts.
+- **In 17 languages**, from German, French and Spanish to Czech, Turkish, Japanese and Chinese. [Help translate](CONTRIBUTING.md#translations).
+- **No tracking**: no analytics, no accounts. The only network request is a daily check for updates, which you can turn off.
 
 ## 🐾 Meet the pack
 
@@ -104,7 +105,7 @@ git clone https://github.com/dudo50/pawformance.git && cd pawformance && ./scrip
 ```
 
 > [!NOTE]
-> **Signed and notarized.** Downloads from Releases and Homebrew are signed with a Developer ID and notarized by Apple, so Pawformance opens with a double-click, without a "can't verify the developer" warning.
+> **Signed and notarized.** Downloads from Releases and Homebrew are signed with a Developer ID and notarized by Apple, so Pawformance opens with a double-click, without a "can't verify the developer" warning. It then keeps itself up to date: it checks for a new version once a day (right-click the pet → **Check for Updates…** to check now).
 
 Requires macOS 13 Ventura or later. Universal binary for Apple silicon and Intel.
 
@@ -168,7 +169,7 @@ Capacity comes from the startup volume ("Macintosh HD"). Free space includes pur
 <details>
 <summary><b>Does it collect any data?</b></summary>
 
-No. Pawformance makes no network requests at all. The only links it opens are the GitHub pages you click on.
+No. Pawformance has no analytics or tracking and sends nothing about you or your Mac. Its only network request is a daily check on GitHub for a new version, which you can turn off in Settings (the App Store version doesn't make it at all: the App Store updates it). The only links it opens are the GitHub pages you click on.
 </details>
 
 <details>

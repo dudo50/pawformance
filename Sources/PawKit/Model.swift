@@ -6,11 +6,11 @@ public enum Metric: String, CaseIterable, Identifiable, Sendable {
     public var id: String { rawValue }
     public var title: String {
         switch self {
-        case .cpu: return "CPU"
-        case .gpu: return "GPU"
-        case .memory: return "Memory"
-        case .network: return "Network"
-        case .disk: return "Disk"
+        case .cpu: return String(localized: "CPU")
+        case .gpu: return String(localized: "GPU")
+        case .memory: return String(localized: "Memory")
+        case .network: return String(localized: "Network")
+        case .disk: return String(localized: "Disk")
         }
     }
 }
@@ -19,7 +19,13 @@ public enum Metric: String, CaseIterable, Identifiable, Sendable {
 public enum Pace: String, CaseIterable, Identifiable, Sendable {
     case chill, normal, zoomies
     public var id: String { rawValue }
-    public var title: String { rawValue.capitalized }
+    public var title: String {
+        switch self {
+        case .chill: return String(localized: "Chill")
+        case .normal: return String(localized: "Pace.Normal", defaultValue: "Normal", comment: "Pace: neither chill nor zoomies")
+        case .zoomies: return String(localized: "Zoomies")
+        }
+    }
     var multiplier: Double {
         switch self {
         case .chill: return 0.7
@@ -35,9 +41,9 @@ public enum EnergyMode: String, CaseIterable, Identifiable, Sendable {
     public var id: String { rawValue }
     public var title: String {
         switch self {
-        case .saver: return "Saver"
-        case .balanced: return "Balanced"
-        case .smooth: return "Smooth"
+        case .saver: return String(localized: "Saver")
+        case .balanced: return String(localized: "Balanced")
+        case .smooth: return String(localized: "Smooth")
         }
     }
     public var maxFPS: Double {
@@ -155,8 +161,8 @@ public enum Format {
 
     public static func uptime(_ seconds: TimeInterval) -> String {
         let s = Int(seconds), d = s / 86400, h = (s % 86400) / 3600, m = (s % 3600) / 60
-        if d > 0 { return "\(d)d \(h)h" }
-        if h > 0 { return "\(h)h \(m)m" }
-        return "\(m)m"
+        if d > 0 { return String(localized: "\(d)d \(h)h", comment: "Uptime: days and hours") }
+        if h > 0 { return String(localized: "\(h)h \(m)m", comment: "Uptime: hours and minutes") }
+        return String(localized: "\(m)m", comment: "Uptime: minutes")
     }
 }

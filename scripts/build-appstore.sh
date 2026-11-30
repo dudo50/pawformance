@@ -24,11 +24,18 @@ APP="$OUT/Pawformance.app"
 
 echo "▸ Building Pawformance $VERSION ($BUILD_NUMBER) for the Mac App Store"
 rm -rf "$OUT" && mkdir -p "$OUT"
+# Without Sparkle the package has no dependencies, and SwiftPM then deletes Package.resolved.
+# Keep the GitHub build's pins.
+if [ -f Package.resolved ]; then
+  cp Package.resolved "$OUT/Package.resolved"
+  trap 'cp "$OUT/Package.resolved" Package.resolved' EXIT
+fi
 
 BINARIES=()
 for ARCH in arm64 x86_64; do
   LOG="$OUT/build-$ARCH.log"
-  swift build -c release --product Pawformance --triple "$ARCH-apple-macosx13.0" \
+  # PAWFORMANCE_APPSTORE makes Package.swift leave out Sparkle (the App Store does the updating).
+  PAWFORMANCE_APPSTORE=1 swift build -c release --product Pawformance --triple "$ARCH-apple-macosx13.0" \
     --build-path .build-appstore -Xswiftc -DAPPSTORE >"$LOG" 2>&1 \
     || { echo "  ✗ $ARCH build failed (see $LOG)"; exit 1; }
   BINARIES+=(".build-appstore/$ARCH-apple-macosx/release/Pawformance")
@@ -39,6 +46,10 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 lipo -create "${BINARIES[@]}" -output "$APP/Contents/MacOS/Pawformance"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
+# Translations: the String Catalog becomes <language>.lproj folders (no Xcode needed).
+LANGUAGES="$(python3 scripts/compile-strings.py Resources/Localizable.xcstrings "$APP/Contents/Resources")"
+LOCALIZATIONS="$(printf '<string>%s</string>' $LANGUAGES)"
+echo "  ✓ $(echo $LANGUAGES | wc -w | tr -d ' ') languages"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -46,6 +57,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <plist version="1.0">
 <dict>
   <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleLocalizations</key><array>$LOCALIZATIONS</array>
   <key>CFBundleExecutable</key><string>Pawformance</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
@@ -104,9 +116,12 @@ codesign --verify --strict "$APP"
 echo "  architectures: $(lipo -archs "$APP/Contents/MacOS/Pawformance")"
 echo "  sandboxed: $(codesign -d --entitlements - --xml "$APP" 2>/dev/null | grep -c app-sandbox)"
 
-# The App Store binary must not reference the private sensor APIs at all.
+# The App Store binary must not reference the private sensor APIs at all, nor Sparkle.
 if strings "$APP/Contents/MacOS/Pawformance" | grep -qE "IOHIDEventSystemClient|AppleSMC|system_profiler"; then
   echo "✗ The App Store binary still references private sensor APIs"; exit 1
+fi
+if otool -L "$APP/Contents/MacOS/Pawformance" | grep -q Sparkle; then
+  echo "✗ The App Store binary links Sparkle"; exit 1
 fi
 # ...and no file in the bundle may carry the quarantine attribute.
 if xattr -lr "$APP" 2>/dev/null | grep -q "com.apple.quarantine"; then

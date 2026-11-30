@@ -14,7 +14,16 @@ struct PopoverView: View {
     var onActivityMonitor: () -> Void
     var onTrick: (Species.Trick?) -> Void
 
-    enum Tab: String, CaseIterable { case stats = "Stats", pack = "Pack", settings = "Settings" }
+    enum Tab: String, CaseIterable {
+        case stats = "Stats", pack = "Pack", settings = "Settings"
+        var title: String {
+            switch self {
+            case .stats: return String(localized: "Stats")
+            case .pack: return String(localized: "Pack", comment: "Tab with the animal picker")
+            case .settings: return String(localized: "Settings")
+            }
+        }
+    }
     @State private var tab: Tab
 
     init(settings: AppSettings, monitor: SystemMonitor, runner: RunnerState,
@@ -33,7 +42,7 @@ struct PopoverView: View {
         VStack(alignment: .leading, spacing: 12) {
             header
             Picker("", selection: $tab) {
-                ForEach(Tab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                ForEach(Tab.allCases, id: \.self) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
@@ -66,7 +75,7 @@ struct PopoverView: View {
                 .onTapGesture { onTrick(nil) }
                 .help("Click me for a trick!")
             VStack(alignment: .leading, spacing: 3) {
-                Text("Pawformance").font(.system(size: 17, weight: .bold, design: .rounded))
+                Text(verbatim: "Pawformance").font(.system(size: 17, weight: .bold, design: .rounded))
                 Text(status).font(.callout).foregroundStyle(.secondary)
                 Text(settings.species.blurb).font(.caption).foregroundStyle(.tertiary).lineLimit(1)
             }
@@ -76,8 +85,9 @@ struct PopoverView: View {
 
     private var status: String {
         let s = monitor.snapshot
-        if runner.napping { return "\(settings.species.name) is napping 💤" }
-        return "\(settings.species.name) · \(settings.metric.title) \(s.label(settings.metric)) · \(String(format: "%.1f", runner.strideRate)) strides/s"
+        if runner.napping { return String(localized: "\(settings.species.name) is napping 💤") }
+        let rate = String(localized: "\(String(format: "%.1f", runner.strideRate)) strides/s")
+        return "\(settings.species.name) · \(settings.metric.title) \(s.label(settings.metric)) · \(rate)"
     }
 
     private var footer: some View {
@@ -103,22 +113,22 @@ struct StatsView: View {
         let s = monitor.snapshot
         VStack(spacing: 6) {
             MetricCard(title: "CPU", icon: "cpu", value: Format.percent(s.cpu),
-                       detail: "\(s.perCore.count) cores", history: monitor.history[.cpu] ?? [], tint: .paw) {
+                       detail: String(localized: "\(s.perCore.count) cores"), history: monitor.history[.cpu] ?? [], tint: .paw) {
                 CoreBars(values: s.perCore)
             }
             if let gpu = s.gpu {
-                MetricCard(title: "GPU", icon: "display", value: Format.percent(gpu), detail: "utilization",
+                MetricCard(title: "GPU", icon: "display", value: Format.percent(gpu), detail: String(localized: "utilization"),
                            history: monitor.history[.gpu] ?? [], tint: .purple) { EmptyView() }
             }
             MetricCard(title: "Memory", icon: "memorychip", value: Format.percent(s.memory),
-                       detail: "\(Format.bytes(s.memoryUsed)) of \(Format.bytes(s.memoryTotal))",
+                       detail: String(localized: "\(Format.bytes(s.memoryUsed)) of \(Format.bytes(s.memoryTotal))"),
                        history: monitor.history[.memory] ?? [], tint: .blue) { EmptyView() }
             MetricCard(title: "Network", icon: "network", value: "↓ \(Format.rate(s.netDown))",
                        detail: "↑ \(Format.rate(s.netUp))", history: monitor.history[.network] ?? [], tint: .teal) { EmptyView() }
             if s.storageTotal > 0 {
                 let low = s.storage > 0.9
-                MetricCard(title: "Storage", icon: "internaldrive", value: "\(Format.percent(s.storage)) used",
-                           detail: low ? "Low on space" : "\(Format.storage(s.storageFree)) free",
+                MetricCard(title: "Storage", icon: "internaldrive", value: String(localized: "\(Format.percent(s.storage)) used"),
+                           detail: low ? String(localized: "Low on space") : String(localized: "\(Format.storage(s.storageFree)) free"),
                            history: monitor.history[.disk] ?? [], tint: low ? .red : .orange, sparkHeight: 16,
                            valueColor: low ? .red : nil) {
                     VStack(spacing: 3) {
@@ -137,8 +147,9 @@ struct StatsView: View {
             if let b = s.battery { BatteryCard(battery: b) }
             ThermalsCard(reading: s.thermals, history: monitor.thermalHistory)
             HStack {
-                Label("\(ProcessInfo.processInfo.activeProcessorCount) cores · \(Format.bytes(ProcessInfo.processInfo.physicalMemory)) RAM",
-                      systemImage: "macbook")
+                let cores = String(localized: "\(ProcessInfo.processInfo.activeProcessorCount) cores")
+                let ram = String(localized: "\(Format.bytes(ProcessInfo.processInfo.physicalMemory)) RAM")
+                Label { Text(verbatim: "\(cores) · \(ram)") } icon: { Image(systemName: "macbook") }
                 Spacer()
                 Label("Up \(Format.uptime(ProcessInfo.processInfo.systemUptime))", systemImage: "clock")
             }
@@ -164,7 +175,7 @@ struct ThermalsCard: View {
             if !extras.isEmpty {
                 Text(extras)
                     .font(.caption2).foregroundStyle(.secondary).monospacedDigit()
-                    .lineLimit(1).minimumScaleFactor(0.75)
+                    .lineLimit(1).minimumScaleFactor(0.6) // room for longer words, e.g. "Ventilátor 1 850 ot./min"
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
@@ -175,11 +186,11 @@ struct ThermalsCard: View {
 
     #if APPSTORE
     // App Store builds read macOS's thermal pressure only (the sandbox can't reach the sensors).
-    static let noSensors = "Thermal pressure"
-    static let noSensorsHelp = "macOS reports how hard it is working to stay cool."
+    static var noSensors: String { String(localized: "Thermal pressure") }
+    static var noSensorsHelp: String { String(localized: "macOS reports how hard it is working to stay cool.") }
     #else
-    static let noSensors = "Sensors unavailable"
-    static let noSensorsHelp = "Temperature sensors aren't readable on this Mac."
+    static var noSensors: String { String(localized: "Sensors unavailable") }
+    static var noSensorsHelp: String { String(localized: "Temperature sensors aren't readable on this Mac.") }
     #endif
 
     private var extras: String {
@@ -188,18 +199,19 @@ struct ThermalsCard: View {
         if let g = r.gpu { parts.append("GPU \(Self.celsius(g))") }
         if let d = r.ssd { parts.append("SSD \(Self.celsius(d))") }
         if !r.fans.isEmpty {
-            let rpm = r.fans.map { $0 < 50 ? "off" : "\($0.formatted()) rpm" }
-            parts.append((r.fans.count == 1 ? "Fan " : "Fans ") + rpm.joined(separator: " / "))
+            let rpm = r.fans.map { $0 < 50 ? String(localized: "off", comment: "A fan that isn't spinning") : String(localized: "\($0.formatted()) rpm") }
+                .joined(separator: " / ")
+            parts.append(r.fans.count == 1 ? String(localized: "Fan \(rpm)") : String(localized: "Fans \(rpm)"))
         }
         return parts.joined(separator: " · ")
     }
 
     private func pressure(_ s: ProcessInfo.ThermalState) -> String {
         switch s {
-        case .nominal: return "No throttling"
-        case .fair: return "Warm"
-        case .serious: return "Hot · throttling"
-        case .critical: return "Critical"
+        case .nominal: return String(localized: "No throttling")
+        case .fair: return String(localized: "Warm")
+        case .serious: return String(localized: "Hot · throttling")
+        case .critical: return String(localized: "Critical")
         @unknown default: return "—"
         }
     }
@@ -213,20 +225,26 @@ struct ThermalsCard: View {
     }
 
     private func help(_ s: ProcessInfo.ThermalState) -> String {
-        guard let r = reading else { return "Thermal pressure: \(pressure(s)). \(Self.noSensorsHelp)" }
-        var lines = ["Thermal pressure: \(pressure(s))."]
-        if let c = r.cpu, let m = r.cpuMax { lines.append("CPU average \(Self.celsius(c)), hottest sensor \(Self.celsius(m)).") }
-        if let b = r.battery { lines.append("Battery \(Self.celsius(b)).") }
+        let pressureLine = String(localized: "Thermal pressure: \(pressure(s)).")
+        guard let r = reading else { return "\(pressureLine) \(Self.noSensorsHelp)" }
+        var lines = [pressureLine]
+        if let c = r.cpu, let m = r.cpuMax {
+            lines.append(String(localized: "CPU average \(Self.celsius(c)), hottest sensor \(Self.celsius(m))."))
+        }
+        if let b = r.battery { lines.append(String(localized: "Battery \(Self.celsius(b)).")) }
         for (i, rpm) in r.fans.enumerated() {
-            let max = i < r.fanMax.count && r.fanMax[i] > 0 ? " of \(r.fanMax[i].formatted()) max" : ""
-            lines.append("Fan \(i + 1): \(rpm.formatted()) rpm\(max).")
+            if i < r.fanMax.count && r.fanMax[i] > 0 {
+                lines.append(String(localized: "Fan \(i + 1): \(rpm.formatted()) rpm of \(r.fanMax[i].formatted()) max."))
+            } else {
+                lines.append(String(localized: "Fan \(i + 1): \(rpm.formatted()) rpm."))
+            }
         }
         return lines.joined(separator: " ")
     }
 }
 
 struct MetricCard<Extra: View>: View {
-    let title: String
+    let title: LocalizedStringKey
     let icon: String
     let value: String
     let detail: String
@@ -266,7 +284,7 @@ struct MetricCard<Extra: View>: View {
 /// The popover stays open while the pointer is over the ⓘ *or* over the popover itself, with a
 /// short grace period for crossing the gap, so links and buttons inside it can be clicked.
 struct InfoHover<Content: View>: View {
-    let label: String
+    let label: LocalizedStringKey
     @ViewBuilder var content: () -> Content
     @State private var overIcon = false
     @State private var overCard = false
@@ -335,7 +353,7 @@ struct TricksInfo: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Every minute or two, while it runs, your \(species.name.lowercased()) does something quirky all by itself.")
+            Text("Every minute or two, while it runs, your pet does something quirky all by itself.")
                 .font(.callout).fixedSize(horizontal: false, vertical: true)
             Text("What exactly? That's the surprise. Each animal has its own.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -382,6 +400,7 @@ struct BatteryCard: View {
     var body: some View {
         let b = battery
         let serviceSoon = b.condition != "Normal"
+        let health = b.healthIsEstimate ? String(localized: "\(Format.percent(b.health)) est.", comment: "Estimated battery health") : Format.percent(b.health)
         let worn = b.health < 0.8
         MetricCard(title: "Battery", icon: symbol, value: Format.percent(b.charge), detail: status,
                    history: [], tint: chargeTint, showSparkline: false) {
@@ -389,12 +408,13 @@ struct BatteryCard: View {
                 HStack(spacing: 4) {
                     Text("Health")
                     Spacer(minLength: 4)
-                    Text("\(Format.percent(b.health))\(b.healthIsEstimate ? " est." : "") · \(b.condition)")
+                    Text(verbatim: "\(health) · \(Self.conditionText(b.condition))")
                         .foregroundStyle(serviceSoon ? .red : worn ? .orange : .secondary)
                 }
                 CapacityBar(fraction: b.health, tint: serviceSoon ? .red : worn ? .orange : .green)
                 HStack(spacing: 4) {
-                    Text(b.designCycles.map { "\(b.cycleCount)/\($0) cycles" } ?? "\(b.cycleCount) cycles")
+                    Text(verbatim: b.designCycles.map { String(localized: "\(b.cycleCount)/\($0) cycles") }
+                        ?? String(localized: "\(b.cycleCount) cycles"))
                     Spacer(minLength: 4)
                     Text(extras)
                 }
@@ -407,10 +427,12 @@ struct BatteryCard: View {
 
     private var status: String {
         let b = battery
-        if b.fullyCharged || (b.onPower && b.charge >= 0.995) { return "Fully charged" }
-        if b.isCharging { return b.minutesRemaining.map { "\(Format.duration(minutes: $0)) to full" } ?? "Charging" }
-        if b.onPower { return "On power adapter" }
-        return b.minutesRemaining.map { "\(Format.duration(minutes: $0)) left" } ?? "Estimating…"
+        if b.fullyCharged || (b.onPower && b.charge >= 0.995) { return String(localized: "Fully charged") }
+        if b.isCharging {
+            return b.minutesRemaining.map { String(localized: "\(Format.duration(minutes: $0)) to full") } ?? String(localized: "Charging")
+        }
+        if b.onPower { return String(localized: "On power adapter") }
+        return b.minutesRemaining.map { String(localized: "\(Format.duration(minutes: $0)) left") } ?? String(localized: "Estimating…")
     }
 
     private var extras: String {
@@ -438,11 +460,29 @@ struct BatteryCard: View {
 
     private var help: String {
         let b = battery
-        var s = "Maximum capacity \(Format.percent(b.health)) of new"
-        if b.healthIsEstimate { s += " (estimated: \(b.fullChargeCapacity) of \(b.designCapacity) mAh)" }
-        s += ". Condition: \(b.condition). \(b.cycleCount) charge cycles."
-        if let w = b.watts, abs(w) >= 0.1 { s += String(format: " %@ %.1f W.", w > 0 ? "Charging at" : "Using", abs(w)) }
-        return s
+        let health = Format.percent(b.health)
+        var lines = [b.healthIsEstimate
+            ? String(localized: "Maximum capacity \(health) of new (estimated: \(b.fullChargeCapacity) of \(b.designCapacity) mAh).")
+            : String(localized: "Maximum capacity \(health) of new.")]
+        lines.append(String(localized: "Condition: \(Self.conditionText(b.condition))."))
+        lines.append(String(localized: "\(b.cycleCount) charge cycles."))
+        if let w = b.watts, abs(w) >= 0.1 {
+            let watts = String(format: "%.1f", abs(w))
+            lines.append(w > 0 ? String(localized: "Charging at \(watts) W.") : String(localized: "Using \(watts) W."))
+        }
+        return lines.joined(separator: " ")
+    }
+
+    /// macOS reports the condition in English; translate the ones it uses.
+    static func conditionText(_ condition: String) -> String {
+        switch condition {
+        case "Normal": return String(localized: "Normal", comment: "Battery condition")
+        case "Service Recommended": return String(localized: "Service Recommended")
+        case "Replace Soon": return String(localized: "Replace Soon")
+        case "Replace Now": return String(localized: "Replace Now")
+        case "Service Battery": return String(localized: "Service Battery")
+        default: return condition
+        }
     }
 }
 
@@ -569,6 +609,7 @@ struct SettingsView: View {
     let gpuAvailable: Bool
     var onTrick: (Species.Trick?) -> Void = { _ in }
     @State private var launchAtLogin = LoginItem.isEnabled
+    @ObservedObject private var updater = Updater.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -603,6 +644,10 @@ struct SettingsView: View {
             Toggle("Run to the left", isOn: $settings.faceLeft)
             Toggle("Launch at login", isOn: $launchAtLogin)
                 .onChange(of: launchAtLogin) { LoginItem.set($0) }
+            if updater.isAvailable {
+                Toggle("Check for updates automatically",
+                       isOn: Binding(get: { updater.automaticallyChecks }, set: { updater.automaticallyChecks = $0 }))
+            }
             Spacer(minLength: 0)
             Text("Pawformance \(AppInfo.version) · Low Power Mode and Reduce Motion are respected automatically.")
                 .font(.caption2).foregroundStyle(.tertiary)
@@ -611,7 +656,7 @@ struct SettingsView: View {
         .controlSize(.small)
     }
 
-    private func row<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
+    private func row<Content: View>(_ title: LocalizedStringKey, @ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.caption).foregroundStyle(.secondary)
             content()

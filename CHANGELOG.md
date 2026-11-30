@@ -4,6 +4,12 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-01
+
+### Added
+- 🌍 **Pawformance speaks your language:** German, French, Spanish, Italian, Brazilian Portuguese, Dutch, Polish, Czech, Slovak, Turkish, Russian, Ukrainian, Japanese, Korean and Chinese (Simplified and Traditional), with proper plurals ("1 core", "8 cores"; "8 jader", "8 ядер") and Apple's own names for Activity Monitor, Low Power Mode and Reduce Motion. It follows the language set in System Settings. Translations live in one String Catalog, so fixing or adding a language is a small pull request (see CONTRIBUTING.md).
+- 🔄 **Automatic updates.** Pawformance checks for a new version once a day and installs it in a click, through [Sparkle](https://sparkle-project.org). Right-click the pet → **Check for Updates…** to check now, or turn the daily check off in Settings. Each update is signed, and the app verifies that signature before installing. (The Mac App Store version is updated by the App Store.)
+
 ## [1.8.1] - 2026-11-30
 
 ### Changed
@@ -124,7 +130,8 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 - Low Power Mode, Reduce Motion and display-sleep awareness. About 1% CPU at full sprint.
 - Universal binary (Apple silicon + Intel), macOS 13+.
 
-[Unreleased]: https://github.com/dudo50/pawformance/compare/v1.8.1...HEAD
+[Unreleased]: https://github.com/dudo50/pawformance/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/dudo50/pawformance/compare/v1.8.1...v1.9.0
 [1.8.1]: https://github.com/dudo50/pawformance/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/dudo50/pawformance/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/dudo50/pawformance/compare/v1.6.0...v1.7.0
