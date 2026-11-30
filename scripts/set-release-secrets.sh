@@ -44,7 +44,7 @@ esac
   exit 65
 }
 
-echo "Storing secrets in $REPO…"
+echo "Storing secrets in ${REPO}…"
 base64 -i "$P12" | gh secret set MACOS_CERTIFICATE --repo "$REPO"
 printf %s "$P12_PASSWORD" | gh secret set MACOS_CERTIFICATE_PASSWORD --repo "$REPO"
 base64 -i "$P8" | gh secret set NOTARY_KEY --repo "$REPO"

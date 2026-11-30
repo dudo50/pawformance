@@ -21,7 +21,8 @@ Easiest, with Xcode:
    **Developer ID Application: … (FXXAHXZ4H8)**, right-click → **Export…** → save as
    `DeveloperID.p12` and choose a password.
 
-Without Xcode: in Keychain Access use *Certificate Assistant → Request a Certificate From a
+If Xcode says *"This operation can only be performed by the Account Holder"* (it can, even
+for the Account Holder), or without Xcode: in Keychain Access use *Certificate Assistant → Request a Certificate From a
 Certificate Authority…* (saved to disk), upload that request at
 [developer.apple.com → Certificates → +](https://developer.apple.com/account/resources/certificates/add)
 as **Developer ID Application**, download and double-click the `.cer`, then export it as above.

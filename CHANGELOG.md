@@ -4,6 +4,15 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-11-30
+
+### Changed
+- ✅ **Opens with a double-click.** The download is now signed with a Developer ID certificate and notarized by Apple, so macOS opens it straight away: no "Apple could not verify…" warning and no trip to System Settings → Privacy & Security.
+- 🐾 **The animal picker shows every animal standing** instead of caught mid-stride, so each one is easy to tell apart.
+
+### Added
+- 🔒 A [privacy policy](https://dudo50.github.io/pawformance/privacy.html). In short: Pawformance collects no data.
+
 ## [1.8.0] - 2026-11-30
 
 ### Changed
@@ -115,7 +124,8 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 - Low Power Mode, Reduce Motion and display-sleep awareness. About 1% CPU at full sprint.
 - Universal binary (Apple silicon + Intel), macOS 13+.
 
-[Unreleased]: https://github.com/dudo50/pawformance/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/dudo50/pawformance/compare/v1.8.1...HEAD
+[1.8.1]: https://github.com/dudo50/pawformance/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/dudo50/pawformance/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/dudo50/pawformance/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/dudo50/pawformance/compare/v1.5.0...v1.6.0
