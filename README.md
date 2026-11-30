@@ -104,7 +104,7 @@ git clone https://github.com/dudo50/pawformance.git && cd pawformance && ./scrip
 ```
 
 > [!NOTE]
-> **First launch:** Pawformance isn't notarized by Apple yet (that needs a paid developer account), so macOS will warn that it can't verify the developer. Open **System Settings → Privacy & Security** and click **Open Anyway**. Alternatively, run `xattr -dr com.apple.quarantine /Applications/Pawformance.app` once. The source is right here if you'd like to check what you're running.
+> **Signed and notarized.** Downloads from Releases and Homebrew are signed with a Developer ID and notarized by Apple, so Pawformance opens with a double-click, without a "can't verify the developer" warning.
 
 Requires macOS 13 Ventura or later. Universal binary for Apple silicon and Intel.
 
@@ -144,7 +144,7 @@ From per-core tick counters (`user + system + nice` over the total) since the pr
 <details>
 <summary><b>Why does macOS say it can't verify the developer?</b></summary>
 
-Builds are ad-hoc signed, not notarized. See the note under Install. The release workflow already supports Developer ID signing and notarization once a certificate is added.
+Only versions before 1.8.1 do that: they weren't notarized yet. From 1.8.1 on, every download is signed with a Developer ID and notarized by Apple, so it opens normally. Update with `brew upgrade --cask pawformance` or grab the [latest release](https://github.com/dudo50/pawformance/releases/latest). To open an older copy anyway, use **System Settings → Privacy & Security → Open Anyway**.
 </details>
 
 <details>
