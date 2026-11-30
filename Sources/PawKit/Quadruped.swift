@@ -97,7 +97,12 @@ extension RunnerRenderer {
     static func bow(from a: CGPoint, to b: CGPoint, by amount: CGFloat) -> [CGPoint] {
         let d = b - a, n = Geo.unit(CGPoint(x: d.y, y: -d.x))
         let c = (a + b) * 0.5 + n * (amount * 2)
-        return [CGFloat(0.25), 0.5, 0.75].map { u in a * ((1 - u) * (1 - u)) + c * (2 * u * (1 - u)) + b * (u * u) }
+        // Spelled out step by step: older compilers time out type-checking it as one expression.
+        return [CGFloat(0.25), 0.5, 0.75].map { (u: CGFloat) -> CGPoint in
+            let wa: CGFloat = (1 - u) * (1 - u), wc: CGFloat = 2 * u * (1 - u), wb: CGFloat = u * u
+            let pa: CGPoint = a * wa, pc: CGPoint = c * wc, pb: CGPoint = b * wb
+            return pa + pc + pb
+        }
     }
 
     // MARK: Face

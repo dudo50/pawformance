@@ -34,8 +34,12 @@ struct Look: Sendable {
             under.filter { $0.element.y < 0 }.min { abs($0.element.x - x) < abs($1.element.x - x) }?.offset ?? 0
         }
         // Front of the forearm: the deepest point of the chest (the brisket).
-        let chest = under.filter { $0.element.x > length * 0.55 }.min { $0.element.y < $1.element.y }?.offset ?? throatAt
-        let buttock = under.filter { $0.element.y < 1.5 * length / 7.6 }.min { $0.element.x < $1.element.x }?.offset ?? 0
+        // (Split into steps: older compilers time out type-checking these as one expression.)
+        let chestFrom: CGFloat = length * 0.55, buttockBelow: CGFloat = 1.5 * length / 7.6
+        let forward = under.filter { $0.element.x > chestFrom }
+        let low = under.filter { $0.element.y < buttockBelow }
+        let chest = forward.min(by: { $0.element.y < $1.element.y })?.offset ?? throatAt
+        let buttock = low.min(by: { $0.element.x < $1.element.x })?.offset ?? 0
         let elbowX = length - front.bones[0] * sin(0.5)
         let stifleX = hind.bones[0] * sin(0.62) * 0.7
         return (chest, nearest(elbowX - front.bones[0] * 0.15), nearest(stifleX), buttock)

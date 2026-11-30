@@ -477,8 +477,11 @@ public enum Rig {
             C.append(p); D.append(d)
         }
         if let fy = floorY {
-            for i in 1...n { C[i].y = min(C[i].y, fy - tl.w[i] - grow) }
-            D = (0..<n).map { (C[$0 + 1] - C[$0]).unit }
+            for i in 1...n {
+                let lowest: CGFloat = fy - tl.w[i] - grow
+                C[i].y = min(C[i].y, lowest)
+            }
+            D = (0..<n).map { i -> V in (C[i + 1] - C[i]).unit }
         }
         var L: [V] = [], R: [V] = []
         for i in 0...n {
@@ -903,7 +906,7 @@ public enum Rig {
 
         // Tail, laid out in place from its root: along the ground behind, or wrapped round the
         // front over the paws, set off from the body by a knock-out gap.
-        if var tl = sp.tail, tl.len < 8 {
+        if let tl = sp.tail, tl.len < 8 {
             sc.spline(tailPts(tl, ph, 0.3).map(T))
         } else if var tl = sp.tail {
             tl.amp = 0.06
