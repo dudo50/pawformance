@@ -223,6 +223,9 @@ import Testing
         #expect(Format.storage(45_300_000_000) == "45.3 GB")
         #expect(Format.storage(250_000_000) == "250 MB")
         #expect(Format.duration(minutes: 329) == "5:29")
+        #expect(Format.gigabytes(26_285_000_000) == "24.48")
+        #expect(Format.gigabytes(5_368_709_120 + 10_737_418) == "5.01")
+        #expect(Format.bytes(34_359_738_368) == "32 GB")
         #expect(Format.duration(minutes: 45) == "0:45")
     }
 }

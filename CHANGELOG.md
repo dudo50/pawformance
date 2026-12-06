@@ -4,6 +4,11 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+## [1.9.2] - 2026-12-06
+
+### Changed
+- 🧠 **Memory to two decimals.** The Memory card reads "24.48 of 32 GB" instead of rounding to "24 GB of 32 GB", and stays on one line in every language, up to 512 GB Macs.
+
 ## [1.9.1] - 2026-12-06
 
 ### Fixed
@@ -136,7 +141,8 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 - Low Power Mode, Reduce Motion and display-sleep awareness. About 1% CPU at full sprint.
 - Universal binary (Apple silicon + Intel), macOS 13+.
 
-[Unreleased]: https://github.com/dudo50/pawformance/compare/v1.9.1...HEAD
+[Unreleased]: https://github.com/dudo50/pawformance/compare/v1.9.2...HEAD
+[1.9.2]: https://github.com/dudo50/pawformance/compare/v1.9.1...v1.9.2
 [1.9.1]: https://github.com/dudo50/pawformance/compare/v1.9.0...v1.9.1
 [1.9.0]: https://github.com/dudo50/pawformance/compare/v1.8.1...v1.9.0
 [1.8.1]: https://github.com/dudo50/pawformance/compare/v1.8.0...v1.8.1

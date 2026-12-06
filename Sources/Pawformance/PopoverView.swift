@@ -121,8 +121,8 @@ struct StatsView: View {
                            history: monitor.history[.gpu] ?? [], tint: .purple) { EmptyView() }
             }
             MetricCard(title: "Memory", icon: "memorychip", value: Format.percent(s.memory),
-                       detail: String(localized: "\(Format.bytes(s.memoryUsed)) of \(Format.bytes(s.memoryTotal))"),
-                       history: monitor.history[.memory] ?? [], tint: .blue) { EmptyView() }
+                       detail: String(localized: "\(Format.gigabytes(s.memoryUsed)) of \(Format.bytes(s.memoryTotal))"),
+                       history: monitor.history[.memory] ?? [], tint: .blue, detailOnOneLine: true) { EmptyView() }
             MetricCard(title: "Network", icon: "network", value: "↓ \(Format.rate(s.netDown))",
                        detail: "↑ \(Format.rate(s.netUp))", history: monitor.history[.network] ?? [], tint: .teal) { EmptyView() }
             if s.storageTotal > 0 {
@@ -253,6 +253,8 @@ struct MetricCard<Extra: View>: View {
     var sparkHeight: CGFloat = 26
     var showSparkline = true
     var valueColor: Color? = nil
+    /// Keeps a figure like "248.48 von 256 GB" on one line, shrinking it slightly rather than wrapping.
+    var detailOnOneLine = false
     @ViewBuilder var extra: () -> Extra
 
     var body: some View {
@@ -266,6 +268,7 @@ struct MetricCard<Extra: View>: View {
                 Text(value).font(.system(.body, design: .rounded).weight(.semibold)).monospacedDigit()
                     .foregroundStyle(valueColor ?? .primary)
                 Text(detail).font(.caption2).foregroundStyle(.tertiary).monospacedDigit()
+                    .lineLimit(detailOnOneLine ? 1 : nil).minimumScaleFactor(detailOnOneLine ? 0.85 : 1)
             }
             .frame(width: 96, alignment: .leading)
             VStack(spacing: 3) {

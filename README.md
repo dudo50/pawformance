@@ -82,8 +82,8 @@ Pawformance is a **macOS menu bar app that shows your CPU usage as a running ani
 ## 📸 Screenshots
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://dudo50.github.io/pawformance/assets/screenshot-dark.png?v=8e7904d5">
-  <img src="https://dudo50.github.io/pawformance/assets/screenshot-light.png?v=91c0ebd8" alt="Pawformance popover: the Stats tab with CPU, GPU, memory, network, storage, battery health and thermals; the Pack tab to choose an animal; and the Settings tab">
+  <source media="(prefers-color-scheme: dark)" srcset="https://dudo50.github.io/pawformance/assets/screenshot-dark.png?v=7ee4a144">
+  <img src="https://dudo50.github.io/pawformance/assets/screenshot-light.png?v=c21ba918" alt="Pawformance popover: the Stats tab with CPU, GPU, memory, network, storage, battery health and thermals; the Pack tab to choose an animal; and the Settings tab">
 </picture>
 
 ## 📦 Install

@@ -131,9 +131,13 @@ public enum Format {
         "\(Int((max(0, min(1, v)) * 100).rounded()))%"
     }
 
-    public static func bytes(_ b: UInt64) -> String {
-        let gb = Double(b) / 1_073_741_824
-        return gb >= 10 ? String(format: "%.0f GB", gb) : String(format: "%.1f GB", gb)
+    /// Memory in binary gigabytes: 24.48 GB, or 32 GB for a whole size like installed RAM.
+    public static func bytes(_ b: UInt64) -> String { "\(gigabytes(b)) GB" }
+
+    /// The number alone, for "24.48 of 32 GB": two decimals, none for a whole number of gigabytes.
+    public static func gigabytes(_ b: UInt64) -> String {
+        let gib: UInt64 = 1_073_741_824
+        return b % gib == 0 ? "\(b / gib)" : String(format: "%.2f", Double(b) / Double(gib))
     }
 
     /// Disk sizes in decimal units, like Finder: 512 GB, 994 GB, 1.82 TB.
