@@ -61,12 +61,15 @@ final class RunnerLayerView: NSView {
 /// Energy notes: frames are rasterized once per animal into a layer; the loop schedules
 /// one-shot timers only as often as the stride needs (capped by the energy mode, Low Power
 /// Mode and Reduce Motion) and stops completely while the screen sleeps or is locked.
-final class StatusItemController: NSObject, NSPopoverDelegate {
+final class StatusItemController: NSObject, NSPopoverDelegate, NSViewToolTipOwner {
     private let settings: AppSettings
     private let monitor: SystemMonitor
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let popover = NSPopover()
     let runner = RunnerState()
+    /// The hover summary's area on the button, and the bounds it was registered for.
+    private var tooltipTag: NSView.ToolTipTag?
+    private var tooltipBounds = NSRect.zero
 
     private var sprite: RunnerSprite
     private let runnerView = RunnerLayerView()
@@ -170,6 +173,30 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         guard let button = statusItem.button, let cell = button.cell else { return }
         let rect = cell.imageRect(forBounds: button.bounds)
         if runnerView.frame != rect { runnerView.frame = rect }
+        registerTooltip()
+    }
+
+    /// The hover summary is asked for when macOS is about to show it (`NSViewToolTipOwner`),
+    /// not written into `button.toolTip`. Rewriting `toolTip` every second made AppKit re-show the
+    /// tooltip at the pointer whenever it had missed the pointer leaving the menu bar, so it
+    /// trailed the cursor around the screen. The area is re-registered only when the button resizes.
+    private func registerTooltip() {
+        guard let button = statusItem.button, button.bounds != tooltipBounds else { return }
+        if let tag = tooltipTag { button.removeToolTip(tag) }
+        tooltipBounds = button.bounds
+        tooltipTag = button.bounds.isEmpty ? nil : button.addToolTip(button.bounds, owner: self, userData: nil)
+    }
+
+    func view(_ view: NSView, stringForToolTip tag: NSView.ToolTipTag, point: NSPoint, userData data: UnsafeMutableRawPointer?) -> String {
+        let s = monitor.snapshot
+        let gpu = s.gpu.map { " · GPU \(Format.percent($0))" } ?? ""
+        let memory = String(localized: "Memory \(Format.percent(s.memory))")
+        let disk = s.storageTotal > 0 ? " · " + String(localized: "Storage \(Format.percent(s.storage)) used") : ""
+        let battery = s.battery.map {
+            " · " + String(localized: "Battery \(Format.percent($0.charge)) (health \(Format.percent($0.health)))")
+        } ?? ""
+        let temp = s.thermals?.cpu.map { String(format: " · CPU %.0f °C", $0) } ?? ""
+        return "\(settings.species.name) · CPU \(Format.percent(s.cpu))\(gpu) · \(memory) · ↓\(Format.rate(s.netDown)) ↑\(Format.rate(s.netUp))\(disk)\(battery)\(temp)"
     }
 
     private func configurePopover() {
@@ -265,15 +292,6 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
             if !button.title.isEmpty { button.title = "" }
             if button.imagePosition != .imageOnly { button.imagePosition = .imageOnly }
         }
-        let gpu = s.gpu.map { " · GPU \(Format.percent($0))" } ?? ""
-        let memory = String(localized: "Memory \(Format.percent(s.memory))")
-        let disk = s.storageTotal > 0 ? " · " + String(localized: "Storage \(Format.percent(s.storage)) used") : ""
-        let battery = s.battery.map {
-            " · " + String(localized: "Battery \(Format.percent($0.charge)) (health \(Format.percent($0.health)))")
-        } ?? ""
-        let temp = s.thermals?.cpu.map { String(format: " · CPU %.0f °C", $0) } ?? ""
-        let tip = "\(settings.species.name) · CPU \(Format.percent(s.cpu))\(gpu) · \(memory) · ↓\(Format.rate(s.netDown)) ↑\(Format.rate(s.netUp))\(disk)\(battery)\(temp)"
-        if button.toolTip != tip { button.toolTip = tip }
         button.setAccessibilityLabel("Pawformance, \(settings.metric.title) \(s.label(settings.metric))")
         positionRunner()
     }

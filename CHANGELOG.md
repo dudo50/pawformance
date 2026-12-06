@@ -4,6 +4,12 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+## [1.9.1] - 2026-12-06
+
+### Fixed
+- 🖱️ **The hover summary stays with your pet.** It could pop up away from the menu bar and trail the cursor around the screen, catching up about once a second, until you clicked. It now appears only when you hover the pet, and still shows the latest numbers.
+- 🔋 **Battery health reads correctly on macOS 27.** macOS 27 moved the battery's capacity figures, so wherever Pawformance estimates health itself (the Mac App Store version, and Macs that don't report Apple's own figure) it showed 100% and "0 of 0 mAh". It finds them again.
+
 ## [1.9.0] - 2026-12-01
 
 ### Added
@@ -130,7 +136,8 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 - Low Power Mode, Reduce Motion and display-sleep awareness. About 1% CPU at full sprint.
 - Universal binary (Apple silicon + Intel), macOS 13+.
 
-[Unreleased]: https://github.com/dudo50/pawformance/compare/v1.9.0...HEAD
+[Unreleased]: https://github.com/dudo50/pawformance/compare/v1.9.1...HEAD
+[1.9.1]: https://github.com/dudo50/pawformance/compare/v1.9.0...v1.9.1
 [1.9.0]: https://github.com/dudo50/pawformance/compare/v1.8.1...v1.9.0
 [1.8.1]: https://github.com/dudo50/pawformance/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/dudo50/pawformance/compare/v1.7.0...v1.8.0

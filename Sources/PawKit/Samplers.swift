@@ -279,11 +279,14 @@ public final class BatterySampler {
         guard hasBattery, let current = number("CurrentCapacity")?.doubleValue,
               let max = number("MaxCapacity")?.doubleValue, max > 0 else { return nil }
         let charging = flag("IsCharging")
-        let design = number("DesignCapacity")?.intValue ?? 0
+        // macOS 27 keeps the mAh figures only inside the small BatteryData dictionary, no longer at
+        // the top level; read it only when they're missing there.
+        let data = number("DesignCapacity") == nil ? dictionary("BatteryData") : nil
+        func mAh(_ key: String) -> Int? { (number(key) ?? data?[key] as? NSNumber)?.intValue }
+        let design = mAh("DesignCapacity") ?? 0
         // Apple silicon reports percentages in Current/MaxCapacity and mAh elsewhere; Intel reports
         // mAh in MaxCapacity itself. Fall back through all of them.
-        let full = number("NominalChargeCapacity")?.intValue ?? number("AppleRawMaxCapacity")?.intValue
-            ?? (max > 100 ? Int(max) : 0)
+        let full = mAh("NominalChargeCapacity") ?? mAh("AppleRawMaxCapacity") ?? (max > 100 ? Int(max) : 0)
         let minutes = (charging ? number("AvgTimeToFull") : number("AvgTimeToEmpty") ?? number("TimeRemaining"))?.intValue
         var watts: Double?
         if let mv = number("Voltage")?.doubleValue, let amps = number("InstantAmperage") ?? number("Amperage") {
@@ -342,6 +345,11 @@ public final class BatterySampler {
     private func number(_ key: String) -> NSNumber? {
         guard service != 0 else { return nil }
         return IORegistryEntryCreateCFProperty(service, key as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? NSNumber
+    }
+
+    private func dictionary(_ key: String) -> [String: Any]? {
+        guard service != 0 else { return nil }
+        return IORegistryEntryCreateCFProperty(service, key as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? [String: Any]
     }
 
     private func flag(_ key: String) -> Bool { number(key)?.boolValue ?? false }
