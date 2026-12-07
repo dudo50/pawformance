@@ -61,15 +61,14 @@ final class RunnerLayerView: NSView {
 /// Energy notes: frames are rasterized once per animal into a layer; the loop schedules
 /// one-shot timers only as often as the stride needs (capped by the energy mode, Low Power
 /// Mode and Reduce Motion) and stops completely while the screen sleeps or is locked.
-final class StatusItemController: NSObject, NSPopoverDelegate, NSViewToolTipOwner {
+final class StatusItemController: NSObject, NSPopoverDelegate {
     private let settings: AppSettings
     private let monitor: SystemMonitor
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let popover = NSPopover()
     let runner = RunnerState()
-    /// The hover summary's area on the button, and the bounds it was registered for.
-    private var tooltipTag: NSView.ToolTipTag?
-    private var tooltipBounds = NSRect.zero
+    /// The numbers shown while the pointer rests on the pet.
+    private var hover: HoverSummary?
 
     private var sprite: RunnerSprite
     private let runnerView = RunnerLayerView()
@@ -153,6 +152,10 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSViewToolTipOwne
         let size = NSSize(width: RunnerSprite.canvas.width.rounded(.up), height: RunnerSprite.canvas.height)
         button.image = NSImage(size: size, flipped: false) { _ in true }
         button.addSubview(runnerView)
+        let hover = HoverSummary(view: button)
+        hover.text = { [weak self] in self?.summary() ?? "" }
+        hover.isBlocked = { [weak self] in self?.popover.isShown ?? false }
+        self.hover = hover
         // The menu bar's appearance can change often (it adapts to what's behind it). Only
         // re-rasterize when the colour we'd draw with actually changes.
         runnerView.onAppearanceChange = { [weak self] in
@@ -173,21 +176,10 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSViewToolTipOwne
         guard let button = statusItem.button, let cell = button.cell else { return }
         let rect = cell.imageRect(forBounds: button.bounds)
         if runnerView.frame != rect { runnerView.frame = rect }
-        registerTooltip()
     }
 
-    /// The hover summary is asked for when macOS is about to show it (`NSViewToolTipOwner`),
-    /// not written into `button.toolTip`. Rewriting `toolTip` every second made AppKit re-show the
-    /// tooltip at the pointer whenever it had missed the pointer leaving the menu bar, so it
-    /// trailed the cursor around the screen. The area is re-registered only when the button resizes.
-    private func registerTooltip() {
-        guard let button = statusItem.button, button.bounds != tooltipBounds else { return }
-        if let tag = tooltipTag { button.removeToolTip(tag) }
-        tooltipBounds = button.bounds
-        tooltipTag = button.bounds.isEmpty ? nil : button.addToolTip(button.bounds, owner: self, userData: nil)
-    }
-
-    func view(_ view: NSView, stringForToolTip tag: NSView.ToolTipTag, point: NSPoint, userData data: UnsafeMutableRawPointer?) -> String {
+    /// The hover summary's text. It's built only when the summary is open, not every second.
+    private func summary() -> String {
         let s = monitor.snapshot
         let gpu = s.gpu.map { " · GPU \(Format.percent($0))" } ?? ""
         let memory = String(localized: "Memory \(Format.percent(s.memory))")
@@ -258,6 +250,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSViewToolTipOwne
         guard paused != value else { return }
         paused = value
         if value {
+            hover?.stop()
             timer?.invalidate()
             timer = nil
             monitor.stop()
@@ -294,6 +287,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSViewToolTipOwne
         }
         button.setAccessibilityLabel("Pawformance, \(settings.metric.title) \(s.label(settings.metric))")
         positionRunner()
+        hover?.refresh()
     }
 
     // MARK: Animation
@@ -437,6 +431,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSViewToolTipOwne
     // MARK: Interaction
 
     @objc private func clicked(_ sender: NSStatusBarButton) {
+        hover?.dismiss()
         let event = NSApp.currentEvent
         if event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true {
             showMenu()

@@ -4,6 +4,11 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+## [1.9.3] - 2026-12-07
+
+### Fixed
+- 🖱️ **The hover summary no longer pops up in the middle of the screen.** 1.9.1 didn't fully fix it: macOS could still lose track of the pointer leaving the menu bar and open the summary over whatever app was under it. Pawformance now draws the summary itself, pinned just under your pet. It opens only while the pointer is really on the pet, closes the moment it leaves, and keeps its numbers live while it's open.
+
 ## [1.9.2] - 2026-12-06
 
 ### Changed
@@ -141,7 +146,8 @@ All notable changes to Pawformance are documented here. The format follows [Keep
 - Low Power Mode, Reduce Motion and display-sleep awareness. About 1% CPU at full sprint.
 - Universal binary (Apple silicon + Intel), macOS 13+.
 
-[Unreleased]: https://github.com/dudo50/pawformance/compare/v1.9.2...HEAD
+[Unreleased]: https://github.com/dudo50/pawformance/compare/v1.9.3...HEAD
+[1.9.3]: https://github.com/dudo50/pawformance/compare/v1.9.2...v1.9.3
 [1.9.2]: https://github.com/dudo50/pawformance/compare/v1.9.1...v1.9.2
 [1.9.1]: https://github.com/dudo50/pawformance/compare/v1.9.0...v1.9.1
 [1.9.0]: https://github.com/dudo50/pawformance/compare/v1.8.1...v1.9.0
